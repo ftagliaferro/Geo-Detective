@@ -17,6 +17,10 @@ var _ok: Button
 var _skip: Button
 var _t := 0.0
 var _step_frames := 0     # frames since the step appeared (scroll target into view meanwhile)
+var _avoid: Array = []    # main buttons the bubble should not sit on if it can help it
+
+## The screen's main actions: the bubble keeps off them when there is another free spot.
+const AVOID := ["AcceptButton", "TravelButton", "ArrestButton", "FlyButton", "BoardButton", "StartEscape", "AcceptEscape"]
 
 
 func _init() -> void:
@@ -78,6 +82,13 @@ func show_step(id: String, tag: String, text: String, p_target: Control, ok_text
 	_skip.text = skip_text
 	_skip.visible = skip_text != ""
 	visible = true
+	_avoid.clear()
+	var host := get_parent()
+	if host:
+		for n_name in AVOID:
+			for n in host.find_children(n_name, "Control", true, false):
+				if n != p_target and not n.is_queued_for_deletion():
+					_avoid.append(n)
 	if not same:
 		_step_frames = 0
 		_bubble.modulate.a = 0.0
@@ -131,8 +142,14 @@ func _place() -> void:
 	else:
 		cands += [[(vp.x - center_w) / 2.0, "bottom", center_w], [(vp.x - center_w) / 2.0, "top", center_w]]
 	var tr := _target_rect().grow(10.0) if _target_ok() else Rect2()
+	var avoid_rects: Array = []
+	for a in _avoid:
+		if is_instance_valid(a) and a.is_visible_in_tree():
+			var ar: Rect2 = (a as Control).get_global_rect()
+			avoid_rects.append(Rect2(ar.position - global_position, ar.size))
 	var best := Rect2()
 	var best_overlap := INF
+	var best_score := INF
 	for c in cands:
 		var w: float = c[2]
 		_bubble.custom_minimum_size = Vector2(w, 0)
@@ -142,10 +159,17 @@ func _place() -> void:
 		y = clampf(y, 8.0, maxf(8.0, vp.y - h - 8.0))
 		var r := Rect2(c[0], y, w, h)
 		var overlap := r.intersection(tr).get_area() if _target_ok() and r.intersects(tr) else 0.0
-		if overlap < best_overlap:
+		# Covering the target is what really matters; covering a main button only breaks ties.
+		var covered := 0.0
+		for ar in avoid_rects:
+			if r.intersects(ar):
+				covered += r.intersection(ar).get_area()
+		var score := overlap * 1000.0 + covered
+		if score < best_score:
+			best_score = score
 			best_overlap = overlap
 			best = r
-		if overlap <= 0.0:
+		if score <= 0.0:
 			break
 	if best_overlap > 0.0 and _target_ok() and _step_frames <= 30:
 		# No free spot (e.g. a full-width button on a short landscape screen): scroll the

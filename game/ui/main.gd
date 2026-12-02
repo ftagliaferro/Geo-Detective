@@ -24,6 +24,7 @@ const Sfx = preload("res://ui/sfx.gd")
 const RoofChase = preload("res://ui/roof_chase.gd")
 const Coach = preload("res://ui/coach.gd")
 const Gadgets = preload("res://core/gadgets.gd")
+const FitBox = preload("res://ui/fit_box.gd")
 const CityMap = preload("res://ui/city_map.gd")
 const EventCard = preload("res://ui/event_card.gd")
 const StoryScene = preload("res://ui/story_scene.gd")
@@ -304,14 +305,14 @@ func _build_layout() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8 if compact else 16)
+		margin.add_theme_constant_override("margin_" + side, 8 if compact else 10)
 	add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8 if compact else 14)
+	root.add_theme_constant_override("separation", 8 if compact else 10)
 	margin.add_child(root)
 
 	var top := PanelContainer.new()
-	top.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 14 if compact else 18, 8 if compact else 10))
+	top.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 14 if compact else 16, 8 if compact else 6))
 	root.add_child(top)
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 6)
@@ -382,7 +383,7 @@ func _build_layout() -> void:
 	root.add_child(body)
 
 	ad_bar = PanelContainer.new()
-	ad_bar.custom_minimum_size = Vector2(0, (40 if _portrait() else 30) if compact else 44)
+	ad_bar.custom_minimum_size = Vector2(0, (40 if _portrait() else 30) if compact else 34)
 	ad_bar.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 14, 8, Style.LINE, 1, false))
 	ad_label = Label.new()
 	ad_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -420,8 +421,12 @@ func _build_layout() -> void:
 		overlay_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		overlay_scroll.add_child(overlay_center)
 	else:
-		overlay_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-		overlay.add_child(overlay_center)
+		# PC: an overlay taller than the window is scaled to fit, never cut (ADR-0016).
+		var ofit := FitBox.new()
+		ofit.name = "OverlayFit"
+		ofit.set_anchors_preset(Control.PRESET_FULL_RECT)
+		overlay.add_child(ofit)
+		ofit.add_child(overlay_center)
 
 
 func _show_overlay(node: Control) -> void:
@@ -431,6 +436,9 @@ func _show_overlay(node: Control) -> void:
 	if coach:
 		coach.hide_step()
 	overlay_center.add_child(node)
+	var ofit := overlay_center.get_parent()
+	if ofit is FitBox:
+		ofit.reset()   # each overlay is measured from full size
 	if overlay_scroll:
 		overlay_scroll.scroll_vertical = 0
 	_fit_overlay.call_deferred(node)
@@ -469,6 +477,12 @@ func _clear() -> void:
 func _chrome(title: String, show_ad: bool, scroll := true) -> void:
 	_clear()
 	page = body
+	if not compact:
+		# PC: the whole screen always fits the window; no scrolling (ADR-0016).
+		var fit := FitBox.new()
+		fit.name = "PageFit"
+		body.add_child(fit)
+		page = fit
 	if compact and scroll:
 		var sc := ScrollContainer.new()
 		sc.name = "PageScroll"
@@ -640,18 +654,14 @@ func _vbox(parent: Control, sep := 10) -> VBoxContainer:
 	return v
 
 
+## A column for a long page. Phones: the whole page already scrolls. PC: no scrolling
+## at all; the page's FitBox keeps it inside the window (ADR-0016).
 func _scroll(parent: Control) -> VBoxContainer:
-	if compact:   # the whole page already scrolls on phones
+	if compact:
 		return _vbox(parent, 14)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(sc)
-	var v := VBoxContainer.new()
+	var v := _vbox(parent, 10)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 14)
-	sc.add_child(v)
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return v
 
 
@@ -918,11 +928,11 @@ func _next_case() -> String:
 	return by[nums[-1]]["id"] if not nums.is_empty() else ""
 
 
-func _case_card(parent: Control, title: String, sub: String, meta: String, best: int, unlocked: bool, accent: Color, cb: Callable) -> Control:
+func _case_card(parent: Control, title: String, sub: String, meta: String, best: int, unlocked: bool, accent: Color, cb: Callable, small := false) -> Control:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.disabled = not unlocked
-	b.custom_minimum_size = Vector2(0, 150)
+	b.custom_minimum_size = Vector2(0, 124 if small else 150)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var st := Style.box(Style.SURFACE, 18, 0)
 	b.add_theme_stylebox_override("normal", st)
@@ -942,19 +952,20 @@ func _case_card(parent: Control, title: String, sub: String, meta: String, best:
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 22
-	v.offset_top = 14
-	v.offset_right = -16
-	v.offset_bottom = -12
-	v.add_theme_constant_override("separation", 4)
+	v.offset_left = 18 if small else 22
+	v.offset_top = 12 if small else 14
+	v.offset_right = -12 if small else -16
+	v.offset_bottom = -10 if small else -12
+	v.add_theme_constant_override("separation", 3 if small else 4)
 	b.add_child(v)
-	_label(v, sub.to_upper(), 12, accent if unlocked else Style.MUTED, "ui_bold")
-	_title(v, title, 22, Style.INK if unlocked else Style.MUTED)
-	_label(v, meta, 13, Style.MUTED)
+	if not small:   # small cards sit under their gang's name
+		_label(v, sub.to_upper(), 12, accent if unlocked else Style.MUTED, "ui_bold")
+	_title(v, title, 17 if small else 22, Style.INK if unlocked else Style.MUTED)
+	_label(v, meta, 12 if small else 13, Style.MUTED)
 	if unlocked:
 		var stars := StarRow.new()
 		stars.star_color = Style.GOLD
-		stars.setup(best, 20)
+		stars.setup(best, 18 if small else 20)
 		stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(stars)
 	else:
@@ -970,6 +981,9 @@ func show_cases() -> void:
 	state = null
 	esc = null
 	_chrome(loc.s("cases"), true)
+	if not compact:
+		_cases_desktop()
+		return
 	var col := _scroll(page)
 	_hero_strip(col, "plane", "hero_cases")
 	_label(col, _rank_line() + "  ·  " + loc.s("cases_help"), 15, Style.INK2)
@@ -994,26 +1008,75 @@ func show_cases() -> void:
 	_stagger(cards, 0.03)
 
 
+## PC case list (ADR-0016): one column per gang, all 15 cases on one screen.
+func _cases_desktop() -> void:
+	var col := _vbox(page, 10)
+	_wrap(_label(col, _rank_line() + "  ·  " + loc.s("cases_help"), 14, Style.INK2))
+	var cols := _hbox(col, 10)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var by := _cases_by_number()
+	var nums: Array = by.keys()
+	nums.sort()
+	var gang_col: VBoxContainer = null
+	var last_net := ""
+	var cards: Array = []
+	for n in nums:
+		var cd: Dictionary = by[n]
+		var accent: Color = GANG_COLOR.get(cd["network"], Style.CORAL)
+		if cd["network"] != last_net:
+			last_net = cd["network"]
+			gang_col = _vbox(cols, 8)
+			gang_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var gl := _label(gang_col, loc.t(cd["network_name"]).to_upper(), 13, accent, "ui_bold")
+			gl.custom_minimum_size.y = 34
+			gl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			_wrap(gl)
+		var unlocked: bool = progress.is_unlocked(n, by)
+		var meta: String = loc.s("obj_" + str(cd.get("objective", "pursuit"))) + "  ·  " + loc.s("case_meta", {"stops": cd["route"].size()}) + ("  ·  " + loc.s("boss") if n % 3 == 0 else "")
+		cards.append(_case_card(gang_col, loc.t(cd["title"]), loc.t(cd["network_name"]), meta, progress.best(cd["id"]), unlocked, accent, func():
+			current_case = cd["id"]
+			_start_case(), true))
+	var bar := _hbox(col, 10)
+	_button(bar, loc.s("menu"), show_menu).custom_minimum_size = Vector2(160, 0)
+	_stagger(cards, 0.03)
+
+
 func show_howto() -> void:
 	screen = "howto"
 	state = null
 	esc = null
 	_chrome(loc.s("howto"), true)
 	var col := _scroll(page)
-	_wrap(_label(col, loc.s("howto_intro"), 17, Style.INK2))
-	_named(_button(col, loc.s("learn_play"), _start_guided, "primary", false, "cuffs"), "LearnButton")
+	var top: Container = col
+	if not compact:
+		# PC: intro and the guided-case button side by side, then the six cards in a 3x2 grid.
+		top = _hbox(col, 16)
+	var intro := _wrap(_label(top, loc.s("howto_intro"), 17 if compact else 15, Style.INK2))
+	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not compact:
+		intro.custom_minimum_size.x = 640   # wrapped text in a row needs a width to wrap at
+	var learn: Button = _named(_button(top, loc.s("learn_play"), _start_guided, "primary", false, "cuffs"), "LearnButton")
+	if not compact:
+		learn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var icons := ["notebook", "wiretap", "globe", "board", "cuffs", "money"]
 	var cards: Array = []
+	var holder: Container = col if compact else _grid(col, 3, 10)
 	for i in range(1, 7):
-		var p := _card(col)
-		var h := _hbox(p, 16)
-		h.add_child(_icon_badge(icons[i - 1], Style.CORAL if i < 6 else Style.NAVY, 40 if compact else 52))
+		var p := _card(holder, 18 if compact else 14)
+		var h := _hbox(p, 16 if compact else 12)
+		h.add_child(_icon_badge(icons[i - 1], Style.CORAL if i < 6 else Style.NAVY, 40 if compact else 42))
 		var v := _vbox(h, 4)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_title(v, loc.s("howto_%d_title" % i), 22)
-		_label(v, loc.s("howto_%d" % i), 16, Style.INK2)
+		_title(v, loc.s("howto_%d_title" % i), 22 if compact else 18)
+		_label(v, loc.s("howto_%d" % i), 16 if compact else 14, Style.INK2)
+		if not compact:
+			(p.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+			(p.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cards.append(p.get_parent())
-	_button(col, loc.s("menu"), show_menu)
+	var mb := _button(col, loc.s("menu"), show_menu)
+	if not compact:
+		mb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		mb.custom_minimum_size = Vector2(160, 0)
 	_stagger(cards)
 
 
@@ -1062,7 +1125,48 @@ func show_briefing() -> void:
 	screen = "briefing"
 	var cd: Dictionary = state.case_def
 	_chrome(loc.s("briefing"), false)
-	var v := _paper(page if compact else _scroll(page))
+	if not compact:
+		_briefing_desktop()
+		return
+	var v := _paper(page)
+	_briefing_info(v)
+	if tutorial == "":
+		_gear_picker(v)
+		if not Gadgets.unlocked(progress.total_stars()).is_empty():
+			_tip("gear")
+	var bh := _btn_row(v)
+	_named(_button(bh, loc.s("accept_case"), _accept_case, "primary", false, "cuffs"), "AcceptButton")
+	_button(bh, loc.s("back"), show_cases)
+
+
+## PC briefing (ADR-0016): one card, two columns, all on screen. Left: the case.
+## Right: the gear and the buttons.
+func _briefing_desktop() -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 22, 22))
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(p)
+	Fx.pop_in(p)
+	var row := _hbox(p, 26)
+	var left := _vbox(row, 9)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_briefing_info(left)
+	var right := _vbox(row, 10)
+	right.custom_minimum_size.x = clampf(_vp().x * 0.42, 500.0, 680.0)
+	if tutorial == "":
+		_gear_picker(right)
+		if not Gadgets.unlocked(progress.total_stars()).is_empty():
+			_tip("gear")
+	_spacer(right)
+	var bh := _hbox(right, 10)
+	_button(bh, loc.s("back"), show_cases).custom_minimum_size = Vector2(150, 0)
+	var acc: Button = _named(_button(bh, loc.s("accept_case"), _accept_case, "primary", false, "cuffs"), "AcceptButton")
+	acc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+## The case file: gang, title, crime, chips, mission and (if any) the gang file.
+func _briefing_info(v: VBoxContainer) -> void:
+	var cd: Dictionary = state.case_def
 	var head := _hbox(v, 12)
 	var hv := _vbox(head, 2)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1071,8 +1175,8 @@ func show_briefing() -> void:
 	stamp.rotation_degrees = -6
 	if compact:
 		stamp.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_title(v if compact else hv, loc.t(cd["title"]), 40)   # phones: title gets the full width
-	_wrap(_label(v, loc.t(cd["crime"]), 18, Style.INK2))
+	_title(v if compact else hv, loc.t(cd["title"]), 40 if compact else 34)   # phones: title gets the full width
+	_wrap(_label(v, loc.t(cd["crime"]), 18 if compact else 16, Style.INK2))
 	var chips := _flow(v, 8)
 	var arc := int((int(cd["number"]) - 1) / 3) + 1
 	_chip(chips, loc.s("obj_" + state.objective), Style.NAVY)
@@ -1092,29 +1196,21 @@ func show_briefing() -> void:
 		nb.bg_color = Style.CORAL
 		nb.set_corner_radius_all(13)
 		num.add_theme_stylebox_override("normal", nb)
-		_wrap(_label(r, lines[i], 16, Style.INK))
+		_wrap(_label(r, lines[i], 16 if compact else 15, Style.INK))
 	if int(cd.get("twists", 0)) > 0:
-		var gf := _card(v, 14, Color("fdecec"), Color("f6c4c2"))
+		var gf := _card(v, 14 if compact else 11, Color("fdecec"), Color("f6c4c2"))
+		gf.add_theme_constant_override("separation", 10 if compact else 4)
 		_label(gf, loc.s("gang_file_title").to_upper(), 12, Style.ROSE, "ui_bold")
-		_wrap(_label(gf, loc.t(data.story["gang_files"][cd["network"]]), 15, Style.INK))
-	if tutorial == "":
-		_gear_picker(v)
-		if not Gadgets.unlocked(progress.total_stars()).is_empty():
-			_tip("gear")
-	var bh := _btn_row(v)
-	if compact:
-		_named(_button(bh, loc.s("accept_case"), _accept_case, "primary", false, "cuffs"), "AcceptButton")
-		_button(bh, loc.s("back"), show_cases)
-	else:
-		_button(bh, loc.s("back"), show_cases)
-		_named(_button(bh, loc.s("accept_case"), _accept_case, "primary", false, "cuffs"), "AcceptButton")
+		_wrap(_label(gf, loc.t(data.story["gang_files"][cd["network"]]), 15 if compact else 14, Style.INK))
 
 
 ## Gear selection in the briefing (ADR-0015 §5).
 func _gear_picker(parent: Control) -> void:
 	var stars: int = progress.total_stars()
 	var unlocked := Gadgets.unlocked(stars)
-	var box := _card(parent, 14, Style.SURFACE2, Style.LINE)
+	var box := _card(parent, 14 if compact else 12, Style.SURFACE2, Style.LINE)
+	box.get_parent().name = "GearPicker"
+	box.add_theme_constant_override("separation", 10 if compact else 6)
 	_label(box, loc.s("gear_title").to_upper(), 12, Style.NAVY, "ui_bold")
 	if unlocked.is_empty():
 		_wrap(_label(box, loc.s("gear_none_yet"), 14, Style.INK2))
@@ -1133,16 +1229,17 @@ func _gear_picker(parent: Control) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 64)
+		b.custom_minimum_size = Vector2(0, 64 if compact else 50)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_size_override("font_size", 14 if compact else 13)
 		b.text = "%s %s  ·  %s\n%s" % ["✓" if on else "○", loc.s("gadget_%s_name" % id), loc.s("gear_" + str(g["kind"])), loc.s("gadget_%s_desc" % id)]
+		var bpad := 12 if compact else 8
 		if on:
-			b.add_theme_stylebox_override("normal", Style.box(Color(Style.SKY, 0.1), 14, 12, Style.SKY, 2, false))
-			b.add_theme_stylebox_override("pressed", Style.box(Color(Style.SKY, 0.1), 14, 12, Style.SKY, 2, false))
+			b.add_theme_stylebox_override("normal", Style.box(Color(Style.SKY, 0.1), 14, bpad, Style.SKY, 2, false))
+			b.add_theme_stylebox_override("pressed", Style.box(Color(Style.SKY, 0.1), 14, bpad, Style.SKY, 2, false))
 		else:
-			b.add_theme_stylebox_override("normal", Style.box(Style.SURFACE, 14, 12, Style.LINE, 1, false))
-			b.add_theme_stylebox_override("pressed", Style.box(Style.SURFACE, 14, 12, Style.LINE, 1, false))
+			b.add_theme_stylebox_override("normal", Style.box(Style.SURFACE, 14, bpad, Style.LINE, 1, false))
+			b.add_theme_stylebox_override("pressed", Style.box(Style.SURFACE, 14, bpad, Style.LINE, 1, false))
 		b.pressed.connect(_toggle_gear.bind(id))
 		grid.add_child(b)
 	var nxt: Dictionary = {}
@@ -1207,7 +1304,7 @@ func _play_story(part: String) -> void:
 	_coach_update.call_deferred()
 
 
-func _banner(parent: Control, city_id: String, height := 136.0) -> VBoxContainer:
+func _banner(parent: Control, city_id: String, height := 136.0, title_px := 50) -> VBoxContainer:
 	var c: Dictionary = data.cities[city_id]
 	var wrap := PanelContainer.new()
 	wrap.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 20, 0))
@@ -1220,11 +1317,11 @@ func _banner(parent: Control, city_id: String, height := 136.0) -> VBoxContainer
 	var bv := VBoxContainer.new()
 	bv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bv.offset_left = 16 if compact else 26
-	bv.offset_top = 10 if compact else 14
+	bv.offset_top = 10 if compact else (8 if height < 100.0 else 14)
 	bv.add_theme_constant_override("separation", 2)
 	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner.add_child(bv)
-	_title(bv, loc.t(c["name"]), 50, Style.INK)
+	_title(bv, loc.t(c["name"]), title_px, Style.INK)
 	return bv
 
 
@@ -1235,6 +1332,9 @@ func show_city() -> void:
 	screen = "city"
 	_chrome(loc.t(state.case_def["title"]), false)
 	known_traits = state.known_traits
+	if not compact:
+		_city_desktop()
+		return
 	var col := _vbox(page, 10)
 	var c: Dictionary = data.cities[state.current]
 	var bv := _banner(col, state.current, 104)
@@ -1258,6 +1358,7 @@ func show_city() -> void:
 	if state.is_split_city():
 		_tip("split")
 		var sn := _card(col, 12, Color("fff6dd"), Color("f2d38a"))
+		sn.get_parent().name = "SplitNote"
 		_wrap(_label(sn, loc.s("split_note"), 14, Style.INK, "ui_bold"))
 	if state.objective == "recover" and state.is_final():
 		_raid_section(col)
@@ -1274,13 +1375,7 @@ func show_city() -> void:
 		(map.get_parent().get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var side := _vbox(row, 8)
 		side.custom_minimum_size.x = 440
-		var sc := ScrollContainer.new()
-		sc.name = "PlacesScroll"
-		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		side.add_child(sc)
-		list_parent = _vbox(sc, 8)
-		list_parent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list_parent = side
 	_trail_meter(list_parent)
 	var rows: Array = []
 	for spot in CaseState.SPOTS:
@@ -1288,6 +1383,84 @@ func show_city() -> void:
 	_gear_bar(list_parent, "city")
 	_city_buttons(col)
 	_stagger(rows, 0.04)
+
+
+## PC city screen (ADR-0016): two columns that fill the window, nothing below the fold.
+## Left: the city, the thief's lead, the next step, the map and the main buttons.
+## Right: the four places (or, in a recover finale, the six hideouts).
+func _city_desktop() -> void:
+	var row := _hbox(page, 12)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var left := _vbox(row, 8)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var right := _vbox(row, 8)
+	right.custom_minimum_size.x = clampf(_vp().x * 0.47, 520.0, 760.0)
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_city_head(left)
+	var recover_final: bool = state.objective == "recover" and state.is_final()
+	var rows: Array = []
+	if recover_final:
+		_known_hideout(left)
+		var mcard := _hideout_map(left)
+		mcard.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_city_buttons(left)
+		_hideout_list(right)
+	else:
+		var map := _city_map(left)
+		var card := map.get_parent().get_parent() as Control
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		map.custom_minimum_size.y = 170.0
+		_city_buttons(left)
+		_trail_meter(right)
+		for spot in CaseState.SPOTS:
+			rows.append(_place_row(right, spot))
+		_gear_bar(right, "city")
+	_stagger(rows, 0.04)
+
+
+## City name, country, status, flight result, notes, lead, next step (PC city screen).
+func _city_head(col: Control) -> void:
+	var c: Dictionary = data.cities[state.current]
+	var bv := _banner(col, state.current, 78, 38)
+	var sub := _hbox(bv, 10)
+	_label(sub, loc.t(c["country"]), 16, Style.INK2, "ui_bold")
+	if state.is_final():
+		_chip(sub, loc.s("status_final"), Style.ROSE)
+	elif state.on_trail():
+		_chip(sub, loc.s("status_trail", {"n": state.stop + 1}), Style.GREEN)
+	else:
+		_chip(sub, loc.s("status_cold"), Style.ROSE)
+	if not last_flight.is_empty():
+		var key := "flight_hit" if last_flight["hit"] else "flight_miss"
+		_wrap(_label(col, loc.s(key, {"city": _city(last_flight["city"]), "km": int(last_flight["km_off"])}), 13, Style.INK2))
+	if city_note != "":
+		_wrap(_label(col, city_note, 13, Style.ROSE, "ui_bold"))
+	_lead_strip(col)
+	_step_strip(col)
+	if state.on_trail() and not state.is_final() and state.stop > 0:
+		_tip("lead")
+	if state.is_split_city():
+		_tip("split")
+		var sn := _card(col, 8, Color("fff6dd"), Color("f2d38a"))
+		sn.get_parent().name = "SplitNote"
+		_wrap(_label(sn, loc.s("split_note"), 14, Style.INK, "ui_bold"))
+
+
+## Smaller button for rows on the PC city screen (same colours, less padding).
+func _row_button(b: Button, color: Color) -> Button:
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var c2: Color = color
+		match st:
+			"hover": c2 = color.lightened(0.08)
+			"pressed": c2 = color.darkened(0.1)
+			"disabled": c2 = Color(color, 0.35)
+		b.add_theme_stylebox_override(st, Style.pill(c2, 14, 7))
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(k, Color.WHITE)
+	b.add_theme_font_override("font", Style.font("display_md"))
+	b.add_theme_font_size_override("font_size", 15)
+	return b
 
 
 func _city_map(parent: Control) -> Control:
@@ -1347,34 +1520,34 @@ func _lead_strip(parent: Control) -> void:
 			col = Style.ROSE if l <= CaseState.REACT_LEAD else (Style.GOLD.darkened(0.2) if l <= 8.0 else Style.INK2)
 	var strip := PanelContainer.new()
 	strip.name = "LeadStrip"
-	strip.add_theme_stylebox_override("panel", Style.box(Color(col, 0.08), 14, 10, Color(col, 0.35), 1, false))
+	strip.add_theme_stylebox_override("panel", Style.box(Color(col, 0.08), 14, 10 if compact else 7, Color(col, 0.35), 1, false))
 	parent.add_child(strip)
 	var h := _hbox(strip, 10)
-	h.add_child(_icon("clock", col, 22))
-	_wrap(_label(h, txt, 15, col, "ui_bold"))
+	h.add_child(_icon("clock", col, 22 if compact else 20))
+	_wrap(_label(h, txt, 15 if compact else 14, col, "ui_bold"))
 	if not state.message.is_empty():
 		var msgs: Array = data.story.get("messages", {}).get(state.message["type"], [])
 		if not msgs.is_empty():
 			var m := PanelContainer.new()
 			m.name = "ThiefMessage"
-			m.add_theme_stylebox_override("panel", Style.box(Style.NAVY, 14, 12, Color.TRANSPARENT, 0, false))
+			m.add_theme_stylebox_override("panel", Style.box(Style.NAVY, 14, 12 if compact else 8, Color.TRANSPARENT, 0, false))
 			parent.add_child(m)
-			var mv := _vbox(m, 4)
+			var mv := _vbox(m, 4 if compact else 1)
 			_label(mv, loc.s("intercepted"), 11, Color("ffb59e"), "ui_bold")
-			_wrap(_label(mv, loc.t(msgs[int(state.message["index"]) % msgs.size()]).replace("{city}", _city(state.current)), 15, Color.WHITE, "mono"))
+			_wrap(_label(mv, loc.t(msgs[int(state.message["index"]) % msgs.size()]).replace("{city}", _city(state.current)), 15 if compact else 14, Color.WHITE, "mono"))
 
 
 func _step_strip(parent: Control) -> void:
 	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override("panel", Style.box(Color("fff4e6"), 14, 12, Color("ffd8b0"), 1, false))
+	strip.add_theme_stylebox_override("panel", Style.box(Color("fff4e6"), 14, 12 if compact else 8, Color("ffd8b0"), 1, false))
 	parent.add_child(strip)
-	var sh := _hbox(strip, 12)
-	sh.add_child(_icon("notebook", Style.CORAL, 22))
+	var sh := _hbox(strip, 12 if compact else 10)
+	sh.add_child(_icon("notebook", Style.CORAL, 22 if compact else 20))
 	var step_box: Control = _vbox(sh, 2) if compact else sh
 	if compact:
 		step_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(step_box, loc.s("next_step"), 15, Style.CORAL, "ui_bold")
-	_wrap(_label(step_box, loc.s(_next_step_key(), {"city": _city(state.route()[state.stop])}), 15, Style.INK))
+	_label(step_box, loc.s("next_step"), 15 if compact else 14, Style.CORAL, "ui_bold")
+	_wrap(_label(step_box, loc.s(_next_step_key(), {"city": _city(state.route()[state.stop])}), 15 if compact else 14, Style.INK))
 
 
 func _trail_meter(parent: Control) -> void:
@@ -1382,7 +1555,7 @@ func _trail_meter(parent: Control) -> void:
 		return
 	var key := "trail_cold" if state.is_cold() else "trail_meter"
 	_wrap(_label(parent, loc.s(key, {"used": state.actions_used, "limit": state.action_limit(), "x": CaseState.COLD_SURCHARGE}), 13,
-		Style.ROSE if state.is_cold() else Style.INK2, "ui_bold"))
+		Style.ROSE if state.is_cold() else Style.INK2, "ui_bold")).name = "TrailMeter"
 
 
 func _city_buttons(col: Control) -> void:
@@ -1398,13 +1571,13 @@ func _city_buttons(col: Control) -> void:
 		_shrinkable(_named(_button(bar2, loc.s("board_hideout_title") if state.objective == "recover" else loc.s("board"), show_board, "secondary", false, "board"), "BoardButton"))
 		return
 	var bar := _hbox(col, 10)
-	_button(bar, loc.s("notebook_btn", {"n": notebook.size()}), show_notebook, "secondary", false, "notebook").custom_minimum_size = Vector2(210, 0)
-	_named(_button(bar, loc.s("board_hideout_title") if state.objective == "recover" else loc.s("board"), show_board, "secondary", false, "board"), "BoardButton").custom_minimum_size = Vector2(210, 0)
+	_button(bar, loc.s("notebook_btn", {"n": notebook.size()}), show_notebook, "secondary", false, "notebook").custom_minimum_size = Vector2(170, 0)
+	_named(_button(bar, loc.s("board_hideout_title") if state.objective == "recover" else loc.s("board"), show_board, "secondary", false, "board"), "BoardButton").custom_minimum_size = Vector2(170, 0)
 	_spacer(bar, false)
 	if show_arrest:
-		_named(_button(bar, arrest_text, show_chase, "primary", false, "cuffs"), "ArrestButton").custom_minimum_size = Vector2(300, 0)
+		_named(_button(bar, arrest_text, show_chase, "primary", false, "cuffs"), "ArrestButton").custom_minimum_size = Vector2(240, 0)
 	elif state.can_travel():
-		_named(_button(bar, loc.s("travel"), show_travel, "primary", false, "globe"), "TravelButton").custom_minimum_size = Vector2(300, 0)
+		_named(_button(bar, loc.s("travel"), show_travel, "primary", false, "globe"), "TravelButton").custom_minimum_size = Vector2(240, 0)
 
 
 func _next_step_key() -> String:
@@ -1445,14 +1618,14 @@ func _place_row(parent: Control, spot: String) -> Control:
 	var p := PanelContainer.new()
 	p.name = "Place_" + spot
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 16, 12, accent if done else Color.TRANSPARENT, 2 if done else 0))
+	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 16, 12 if compact else 9, accent if done else Color.TRANSPARENT, 2 if done else 0))
 	parent.add_child(p)
-	var v := _vbox(p, 6)
+	var v := _vbox(p, 6 if compact else 4)
 	var head := _hbox(v, 10)
-	head.add_child(_icon_badge(spot, accent, 38))
+	head.add_child(_icon_badge(spot, accent, 38 if compact else 32))
 	var hv := _vbox(head, 0)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title(hv, loc.s("place_" + spot), 17)
+	_title(hv, loc.s("place_" + spot), 17 if compact else 16)
 	_label(hv, "%s · %s" % [loc.s("spot_" + spot), loc.s("q_who" if who else "q_where")], 12, accent, "ui_bold")
 	if not done and not burned and state.on_trail():
 		var cl := _clarity(spot)
@@ -1468,42 +1641,62 @@ func _place_row(parent: Control, spot: String) -> Control:
 			cll.add_theme_color_override("font_color", (cl[1] as Color).darkened(0.1))
 			chip.add_child(cll)
 	if burned:
-		_wrap(_label(v, loc.s("burned_note"), 14, Style.ROSE, "ui_bold"))
+		_wrap(_label(v, loc.s("burned_note"), 14 if compact else 13, Style.ROSE, "ui_bold"))
 		return p
 	if not done:
 		if not compact:
-			_wrap(_label(v, loc.s("desc_" + spot), 13, Style.INK2))
+			p.tooltip_text = loc.s("desc_" + spot)   # PC: the long description on hover
 		var cost: int = state.action_cost(spot)
 		var txt: String = loc.s("investigate_free") if state.free_next else (loc.s("investigate_cold", {"h": cost}) if state.is_cold() else loc.s("investigate", {"h": cost}))
 		var b := _button(v, txt, _investigate.bind(spot))
 		b.name = "Investigate_" + spot
-		Style.primary(b, accent if not state.is_cold() else Style.MUTED)
+		var bcol: Color = accent if not state.is_cold() else Style.MUTED
+		if compact:
+			Style.primary(b, bcol)
+		else:
+			_row_button(b, bcol)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return p
 	var clue: Dictionary = state.visited[spot]
+	var text_parent: Control = v
 	if clue.get("kind") == "street":
 		var img_path = clue["street"].get("image")
 		if img_path != null and ResourceLoader.exists(img_path):
 			var frame := PanelContainer.new()
-			frame.custom_minimum_size = Vector2(0, 140 if compact else 110)
+			frame.custom_minimum_size = Vector2(0, 140) if compact else Vector2(150, 92)
+			if not compact:
+				# PC: the photo beside its caption, so the row stays short.
+				var ph := _hbox(v, 10)
+				ph.add_child(frame)
+				frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+				text_parent = _vbox(ph, 2)
+				text_parent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			frame.add_theme_stylebox_override("panel", Style.box(Color("0f1a2b"), 10, 0, Color.TRANSPARENT, 0, false))
 			frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-			v.add_child(frame)
+			if frame.get_parent() == null:
+				v.add_child(frame)
 			var tr := TextureRect.new()
 			tr.texture = load(img_path)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			frame.add_child(tr)
-	_wrap(_label(v, _card_text(clue), 14, Style.INK, "mono"))
+	var note_px := 13 if compact else 12
+	_wrap(_label(text_parent, _card_text(clue), 14 if compact else 13, Style.INK, "mono"))
 	if clue.get("double", false) and state.has_gadget("lens"):
-		_wrap(_label(v, loc.s("double_note"), 13, Style.ROSE, "ui_bold"))
+		_wrap(_label(text_parent, loc.s("double_note"), note_px, Style.ROSE, "ui_bold"))
 	if state.detector_spot == spot:
-		_wrap(_label(v, loc.s("fake_note"), 13, Style.ROSE, "ui_bold"))
+		_wrap(_label(text_parent, loc.s("fake_note"), note_px, Style.ROSE, "ui_bold"))
 	if clue.get("jammed", false):
-		_wrap(_label(v, loc.s("jammed_note"), 13, Style.GOLD.darkened(0.3), "ui_bold"))
-		_named(_button(v, loc.s("decrypt"), _on_decrypt), "DecryptButton").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_wrap(_label(v, loc.s("jammed_note"), note_px, Style.GOLD.darkened(0.3), "ui_bold"))
+		var db: Button = _named(_button(v, loc.s("decrypt"), _on_decrypt), "DecryptButton")
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not compact:
+			_row_button(db, Style.GOLD.darkened(0.25))
 	if clue.get("hint_locked", false):
-		_named(_button(v, loc.s("enhance"), _on_enhance), "EnhanceButton").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var eb: Button = _named(_button(v, loc.s("enhance"), _on_enhance), "EnhanceButton")
+		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not compact:
+			_row_button(eb, Style.NAVY)
 	return p
 
 
@@ -1520,6 +1713,10 @@ func _gear_bar(parent: Control, where: String) -> void:
 			var b := _button(box, "%s: %s" % [loc.s("gear_use"), loc.s("gadget_%s_name" % id)], _use_gadget.bind(id))
 			b.name = "UseGear_" + id
 			b.add_theme_font_size_override("font_size", 13)
+			if not compact:
+				b.add_theme_stylebox_override("normal", Style.pill(Style.SURFACE, 12, 5, Style.LINE, 1))
+				b.add_theme_stylebox_override("hover", Style.pill(Style.SURFACE2, 12, 5, Style.INK2, 1))
+				b.add_theme_stylebox_override("pressed", Style.pill(Style.BG2, 12, 5, Style.INK2, 1))
 		else:
 			var used: bool = state.gadget_used.has(id)
 			_chip(box, loc.s("gadget_%s_name" % id) + (" · " + loc.s("gear_used") if used else ""), Style.MUTED if used else Style.NAVY)
@@ -1535,19 +1732,32 @@ func _use_gadget(id: String) -> void:
 
 ## Recover objective, final city: the six candidate hideouts.
 func _raid_section(col: Control) -> void:
-	var known := _card(col, 12, Color("eef4ff"), Color("c9dcff"))
+	_known_hideout(col)
+	_hideout_map(col)
+	_hideout_list(col)
+
+
+## What the money trail said about the hideout.
+func _known_hideout(col: Control) -> void:
+	var known := _card(col, 12 if compact else 9, Color("eef4ff"), Color("c9dcff"))
+	known.add_theme_constant_override("separation", 10 if compact else 3)
 	_label(known, loc.s("known_hideout_title").to_upper(), 12, Style.NAVY, "ui_bold")
 	if state.known_hideout.is_empty():
-		_wrap(_label(known, loc.s("hideout_none"), 14, Style.INK2))
+		_wrap(_label(known, loc.s("hideout_none"), 14 if compact else 13, Style.INK2))
 	for a in state.hideout_order:
 		if state.known_hideout.has(a):
 			var lbl: Dictionary = data.hideout["values"][a][state.known_hideout[a]]["label"]
-			_label(known, "• %s: %s" % [loc.s("hideout_" + a), loc.t(lbl)], 14, Style.INK, "ui_bold")
+			_label(known, "• %s: %s" % [loc.s("hideout_" + a), loc.t(lbl)], 14 if compact else 13, Style.INK, "ui_bold")
+
+
+## The six candidate hideouts on the city map. Returns the map's card.
+func _hideout_map(col: Control) -> Control:
 	var c: Dictionary = data.cities[state.current]
 	var card := _card(col, 6, Color("eef3f8"))
 	var map := CityMap.new()
 	map.name = "CityMap"
-	map.custom_minimum_size = Vector2(0, (300 if _vp().x < 600.0 else 240) if compact else 280)
+	map.custom_minimum_size = Vector2(0, (300 if _vp().x < 600.0 else 240) if compact else 200)
+	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	card.add_child(map)
 	var places: Array = []
 	for pl in state.places:
@@ -1562,12 +1772,17 @@ func _raid_section(col: Control) -> void:
 			if p is ScrollContainer:
 				(p as ScrollContainer).ensure_control_visible(row)
 			Fx.pulse(row, 1))
+	return card.get_parent()
+
+
+## The six hideouts with their Raid buttons, then the places that can still tell more.
+func _hideout_list(col: Control) -> void:
 	_label(col, loc.s("places_title").to_upper(), 12, Style.MUTED, "ui_bold")
-	var grid := _grid(col, 2, 10)
+	var grid := _grid(col, 2, 10 if compact else 8)
 	for k in range(state.places.size()):
 		grid.add_child(_hideout_card(state.places[k], k, true))
 	_label(col, loc.s("more_info_title").to_upper(), 12, Style.MUTED, "ui_bold")
-	var more := _grid(col, 2, 10)
+	var more := _grid(col, 2, 10 if compact else 8)
 	for spot in CaseState.SPOTS:
 		_place_row(more, spot)
 
@@ -1578,11 +1793,11 @@ func _hideout_card(pl: Dictionary, k: int, raid_button: bool) -> Control:
 	var p := PanelContainer.new()
 	p.name = "Hideout_" + pl["id"]
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE if not (raided or out) else Color("efeae2"), 14, 12, Style.LINE, 1, false))
+	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE if not (raided or out) else Color("efeae2"), 14, 12 if compact else 8, Style.LINE, 1, false))
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 4 if compact else 1)
 	p.add_child(v)
-	_wrap(_label(v, "%s · %s" % [char(65 + k), loc.t(pl["name"])], 15, Style.INK if not (raided or out) else Style.MUTED, "ui_bold"))
+	_wrap(_label(v, "%s · %s" % [char(65 + k), loc.t(pl["name"])], 15 if compact else 14, Style.INK if not (raided or out) else Style.MUTED, "ui_bold"))
 	for a in ["zone", "kind", "detail"]:
 		var lbl: Dictionary = data.hideout["values"][a][pl[a]]["label"]
 		var mark := ""
@@ -1597,6 +1812,8 @@ func _hideout_card(pl: Dictionary, k: int, raid_button: bool) -> Control:
 	elif raid_button:
 		var b := _button(v, loc.s("raid"), _raid.bind(pl["id"]), "primary")
 		b.name = "Raid_" + pl["id"]
+		if not compact:
+			_row_button(b, Style.CORAL)
 	else:
 		var x := Button.new()
 		x.name = "Cross_" + pl["id"]
@@ -1822,6 +2039,9 @@ func _run_event() -> void:
 func show_notebook() -> void:
 	screen = "notebook"
 	_chrome(loc.s("notebook"), false)
+	if not compact:
+		_notebook_desktop()
+		return
 	var row := _row(page, 14)
 	for which in ["where", "who"]:
 		var p := _card(row)
@@ -1843,6 +2063,64 @@ func show_notebook() -> void:
 	_button(side, loc.s("back"), show_city, "primary")
 
 
+## PC notebook (ADR-0016): all on one screen. "Where?" shows the clues found here and in
+## the previous city in full (the older ones already led somewhere: they are summed up as
+## the route); "Who?" keeps every clue, since they all count until the arrest.
+func _notebook_desktop() -> void:
+	var col := _vbox(page, 10)
+	var row := _hbox(col, 12)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var where_lines: Array = notebook.filter(func(l): return not l in evidence)
+	var cities: Array = []   # in the order they were investigated
+	for l in where_lines:
+		var c: String = str(l).get_slice(" · ", 0)
+		if not c in cities:
+			cities.append(c)
+	var shown: Array = cities.slice(maxi(0, cities.size() - 2))
+	var wp := _notebook_card(row, "where")
+	wp.get_parent().size_flags_stretch_ratio = 1.6
+	if where_lines.is_empty():
+		_label(wp, loc.s("none_yet"), 15, Style.MUTED)
+	for i in range(shown.size() - 1, -1, -1):
+		var city: String = shown[i]
+		var key := "notebook_here" if i == shown.size() - 1 else "notebook_before"
+		_label(wp, loc.s(key, {"city": city}).to_upper(), 12, Style.SKY.darkened(0.2), "ui_bold")
+		var grid := _grid(wp, 2, 8)
+		for l in where_lines:
+			if str(l).get_slice(" · ", 0) == city:
+				_notebook_item(grid, str(l).substr(city.length() + 3))
+	if cities.size() > 2:
+		_wrap(_label(wp, loc.s("notebook_earlier", {"route": " → ".join(cities.slice(0, cities.size() - 2))}), 13, Style.MUTED))
+	var hp := _notebook_card(row, "who")
+	if evidence.is_empty():
+		_label(hp, loc.s("none_yet"), 15, Style.MUTED)
+	for l in evidence:
+		_notebook_item(hp, str(l))
+	var bar := _hbox(col, 10)
+	_spacer(bar, false)
+	_button(bar, loc.s("back"), show_city, "primary").custom_minimum_size = Vector2(220, 0)
+
+
+func _notebook_card(row: Control, which: String) -> VBoxContainer:
+	var p := _card(row, 14)
+	p.add_theme_constant_override("separation", 7)
+	var pp := p.get_parent() as Control
+	pp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var h := _hbox(p, 10)
+	h.add_child(_icon_badge("globe" if which == "where" else "board", Style.SKY if which == "where" else Style.ROSE, 34))
+	_title(h, loc.s(which + "_header"), 20)
+	return p
+
+
+func _notebook_item(parent: Control, text: String) -> void:
+	var item := PanelContainer.new()
+	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item.add_theme_stylebox_override("panel", Style.box(Style.SURFACE2, 10, 8, Style.LINE, 1, false))
+	parent.add_child(item)
+	_wrap(_label(item, text, 13, Style.INK, "mono"))
+
+
 # ---------------------------------------------------------------- travel
 
 ## Globe + side panel. Returns [globe, side, here, foot, buttons]: `foot` holds the
@@ -1853,16 +2131,25 @@ func _globe_screen(title_city: String, help: String, chips: Array, on_back: Call
 	var globe := GlobeView.new()
 	globe.name = "TravelGlobe"
 	var side: VBoxContainer
-	var foot: VBoxContainer
+	var foot: BoxContainer
 	var buttons: BoxContainer
 	if not compact:
-		var row := _hbox(page, 14)
-		var gp := _card(row, 8, Color("eaf4fc"))
-		(gp.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# PC (ADR-0016): globe with the destination line and the Back/Fly buttons under it;
+		# the side panel only holds what the player knows.
+		var row := _hbox(page, 12)
+		var left := _vbox(row, 8)
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var gp := _card(left, 8, Color("eaf4fc"))
+		var gpp := gp.get_parent() as Control
+		gpp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		globe.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		gp.add_child(globe)
-		side = _side(row, 400)
-		foot = side
-		buttons = side
+		var fc := _card(left, 10)
+		buttons = _hbox(fc, 10)
+		foot = buttons
+		side = _card(row, 14)
+		side.add_theme_constant_override("separation", 8)
+		(side.get_parent() as Control).custom_minimum_size.x = clampf(_vp().x * 0.38, 460.0, 600.0)
 	else:
 		var land := not _portrait()
 		var outer: BoxContainer = _hbox(page, 8) if land else _vbox(page, 8)
@@ -1899,26 +2186,40 @@ func _globe_screen(title_city: String, help: String, chips: Array, on_back: Call
 		_title(dh, _city(title_city), 20)
 		_label(side, help, 13, Style.INK2)
 	else:
-		_label(side, loc.s("departing"), 12, Style.MUTED, "ui_bold")
-		_title(side, _city(title_city), 30)
-		_label(side, help, 14, Style.INK2)
+		var dh2 := _hbox(side, 8)
+		_label(dh2, loc.s("departing"), 12, Style.MUTED, "ui_bold").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_title(dh2, _city(title_city), 26)
+		_wrap(_label(side, help, 13, Style.INK2))
 	return [globe, side, here, foot, buttons]
+
+
+## The "where the pin is" line of a travel screen.
+func _travel_info(parts: Array) -> Label:
+	var info := _label(parts[3], "", 14 if compact else 15, Style.INK, "ui_bold")
+	if compact:
+		parts[3].move_child(info, 0)   # destination line above the buttons
+	else:
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.custom_minimum_size.x = 260
+		info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return info
 
 
 ## Fly + back buttons for a travel screen (fly expands on phones).
 func _travel_buttons(parts: Array, fly_kind: String, on_fly: Callable, on_back: Callable) -> Button:
 	var buttons: BoxContainer = parts[4]
-	if not compact:
-		_spacer(buttons)
 	var fly: Button
 	if compact:
 		_button(buttons, loc.s("back"), on_back)
 		fly = _shrinkable(_button(buttons, loc.s("fly_here"), on_fly, fly_kind, true, "globe"))
 		fly.name = "FlyButton"
 	else:
+		# PC: [destination line ......] [Back] [Fly to destination]
+		_button(buttons, loc.s("back"), on_back).custom_minimum_size = Vector2(130, 0)
 		fly = _button(buttons, loc.s("fly_here"), on_fly, fly_kind, true, "globe")
 		fly.name = "FlyButton"
-		_button(buttons, loc.s("back"), on_back)
+		fly.custom_minimum_size = Vector2(260, 0)
 	return fly
 
 
@@ -1945,15 +2246,14 @@ func show_travel() -> void:
 	var sug: Array = state.suggested_countries()
 	if state.is_sea_leg() and sug.is_empty():
 		var sea := _card(side, 10, Color("eaf4fc"), Color("bcd9f2"))
+		sea.get_parent().name = "SeaLeg"
 		_wrap(_label(sea, loc.s("sea_leg"), 13, Style.NAVY, "ui_bold"))
 		_tip("sea")
 	if not sug.is_empty():
 		_label(side, loc.s("analyst"), 13, Style.CORAL, "ui_bold")
 		_country_chips(side, sug, globe)
 	_gear_bar(side, "travel")
-	var info := _label(parts[3], "", 14 if compact else 15, Style.INK, "ui_bold")
-	if compact:
-		parts[3].move_child(info, 0)   # destination line above the buttons
+	var info := _travel_info(parts)
 	var fly := _travel_buttons(parts, "primary", _on_fly, show_city)
 	_wire_pin(globe, here, info, fly, false)
 
@@ -2307,11 +2607,8 @@ func _chase_layout() -> Array:
 	cw.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var colr := _vbox(row, 8)
 	colr.custom_minimum_size.x = clampf(_vp().x * 0.34, 240.0, 320.0)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	colr.add_child(sc)
-	var info := _vbox(sc, 4)
+	var info := _vbox(colr, 4)
+	info.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return [cw, info, _vbox(colr, 8)]
 
@@ -2655,12 +2952,6 @@ func _escape_card(parent: Control, action: String) -> Control:
 	_label(v, loc.s("q_go" if go else "q_slow"), 11, accent, "ui_bold")
 	if done:
 		var holder: Control = v
-		if not compact:
-			var sc := ScrollContainer.new()
-			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-			sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			v.add_child(sc)
-			holder = sc
 		var l := _label(holder, _escape_text(action, leg_rev), 13, Style.INK, "mono")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return p
@@ -2736,9 +3027,7 @@ func show_escape_travel() -> void:
 		_country_chips(side, leg_rev["map"]["countries"], globe)
 	else:
 		_label(side, loc.s("esc_no_map"), 13, Style.MUTED)
-	var info := _label(parts[3], "", 14 if compact else 15, Style.INK, "ui_bold")
-	if compact:
-		parts[3].move_child(info, 0)
+	var info := _travel_info(parts)
 	var fly := _travel_buttons(parts, "dark", _on_escape_fly, show_escape_city)
 	_wire_pin(globe, here, info, fly, true)
 
@@ -2875,7 +3164,9 @@ func _coach_update() -> void:
 			# The player moved on without reading it: show it again next time instead.
 			_pending_tip = ""
 		if _pending_tip != "":
-			coach.show_step("tip_" + _pending_tip, loc.s("tip_tag"), loc.s("tip_" + _pending_tip, {"x": CaseState.COLD_SURCHARGE}), null, loc.s("tip_ok"), "")
+			# Point at what the tip is about, so the bubble sits beside it (not on it).
+			var tip_target: Control = _find(TIP_TARGET.get(_pending_tip, "")) if TIP_TARGET.has(_pending_tip) else null
+			coach.show_step("tip_" + _pending_tip, loc.s("tip_tag"), loc.s("tip_" + _pending_tip, {"x": CaseState.COLD_SURCHARGE}), tip_target, loc.s("tip_ok"), "")
 		else:
 			coach.hide_step()
 		return
@@ -2905,6 +3196,10 @@ func _on_coach_ok() -> void:
 		coach.hide_step()
 		return
 	_coach_update()
+
+
+## What each first-time tip talks about (node names on the screen that asks for it).
+const TIP_TARGET := {"gear": "GearPicker", "lead": "LeadStrip", "cold": "TrailMeter", "split": "SplitNote", "sea": "SeaLeg"}
 
 
 ## Queue a first-time explanation (shown once ever, never during the guided case).

@@ -15,3 +15,6 @@
 
 ## 2026-11-25
 - Depth update (ADR-0015): city maps, choose what to investigate, events, reacting thief, gang tricks, 8 gadgets, recover/rescue/split objectives, combined clues, story. 15,923 logic checks; UI flows 7,151 / 8,864 / 8,864; tutorial 223 ×3; city maps 58,550.
+
+## 2026-12-02
+- PC layout fits 1280x720 with no scrolling (ADR-0016): redesigned city, briefing, cases, help, travel, notebook; FitBox safety net; new tests/pc_fit.gd (real rendering, in CI).
