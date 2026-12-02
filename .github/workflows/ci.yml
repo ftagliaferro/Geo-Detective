@@ -77,10 +77,11 @@ jobs:
           grep -q "UI smoke OK" smoke.log
           ! grep -E "SCRIPT ERROR|Parse Error" smoke.log
 
-      - name: UI flow test (every chip, city and case, both modes and languages)
+      - name: UI flow test (every chip, city and case, both modes and languages; PC screens must fit 1280x720)
         run: |
-          timeout 2400 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --script res://tests/ui_flows.gd 2>&1 | tee flows.log
+          timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --path game --rendering-driver opengl3 --script res://tests/ui_flows.gd 2>&1 | tee flows.log
           grep -q "UI flows: .* 0 failed" flows.log
+          grep -q "PC one-screen check: .* 0 kinds too big" flows.log
           ! grep -E "SCRIPT ERROR|Parse Error|FAIL:" flows.log
 
       - name: Tutorial test (a newcomer following only the guide wins; desktop, phone, landscape)

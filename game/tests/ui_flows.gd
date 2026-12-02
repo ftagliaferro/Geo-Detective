@@ -205,6 +205,8 @@ func _check_overlay(label: String, n: Node) -> void:
 ## room): everything on screen at once. No visible control past the window edge and no
 ## list that would need scrolling (ADR-0016).
 func _check_one_screen(label: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return   # headless text metrics are ~2x too tall: sizes only mean something rendered
 	await process_frame
 	await process_frame
 	var vp: Vector2 = main.get_viewport().get_visible_rect().size
@@ -227,16 +229,13 @@ func _check_one_screen(label: String) -> void:
 			continue
 		if r.end.y > vp.y + 2.0 or r.end.x > vp.x + 2.0 or r.position.y < -2.0 or r.position.x < -2.0:
 			problems.append("%s '%s' at %s outside %s" % [n.get_class(), str(n.get("text")).left(24) if n.get("text") != null else n.name, r, vp])
-	# How much the page (or overlay) had to shrink to fit. Only meaningful with real text
-	# rendering: headless Godot measures text about twice as tall (tests/pc_fit.gd runs
-	# under xvfb in CI for that reason).
-	if DisplayServer.get_name() != "headless":
-		var sc := 1.0
-		for f in main.find_children("PageFit", "", true, false) + main.find_children("OverlayFit", "", true, false):
-			if not f.is_queued_for_deletion() and f.is_visible_in_tree():
-				sc = minf(sc, f.scale_used)
-		if sc < 0.85:
-			problems.append("shown at %d%%" % int(sc * 100))
+	# How much the page (or overlay) had to shrink to fit (FitBox, ADR-0016).
+	var sc := 1.0
+	for f in main.find_children("PageFit", "", true, false) + main.find_children("OverlayFit", "", true, false):
+		if not f.is_queued_for_deletion() and f.is_visible_in_tree():
+			sc = minf(sc, f.scale_used)
+	if sc < 0.85:
+		problems.append("shown at %d%%" % int(sc * 100))
 	_one_screen_seen += 1
 	if not problems.is_empty():
 		_one_screen_bad[label.split(" [")[0]] = problems.slice(0, 3)
@@ -718,7 +717,7 @@ func _run() -> void:
 			await _touch_check()
 	main.show_menu()
 	await _scan("menu end")
-	if phone_size == Vector2i.ZERO:
+	if phone_size == Vector2i.ZERO and DisplayServer.get_name() != "headless":
 		print("PC one-screen check: %d screens checked, %d kinds too big" % [_one_screen_seen, _one_screen_bad.size()])
 		for k in _one_screen_bad:
 			print("  TOO BIG: %s -> %s" % [k, _one_screen_bad[k]])
