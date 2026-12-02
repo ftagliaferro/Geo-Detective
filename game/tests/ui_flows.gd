@@ -108,8 +108,10 @@ func _settle(label: String, max_frames := 4000) -> void:
 			if not handled.has(n.get_instance_id()):
 				handled[n.get_instance_id()] = true
 				await process_frame
-				await _check_overlay(label, n)
-				if is_instance_valid(n) and not n.is_queued_for_deletion():   # cutscenes may end by themselves meanwhile
+				# Cutscenes may end by themselves at any frame: re-check before each use.
+				if is_instance_valid(n) and not n.is_queued_for_deletion():
+					await _check_overlay(label, n)
+				if is_instance_valid(n) and not n.is_queued_for_deletion():
 					_finish_overlay(n)
 			continue
 		if main.busy or main.flying:
@@ -129,7 +131,8 @@ func _wait_screen(label: String, screens: Array, max_frames := 4000) -> void:
 		if n != null and not handled.has(n.get_instance_id()):
 			handled[n.get_instance_id()] = true
 			await process_frame
-			await _check_overlay(label, n)
+			if is_instance_valid(n) and not n.is_queued_for_deletion():
+				await _check_overlay(label, n)
 			if is_instance_valid(n) and not n.is_queued_for_deletion():
 				_finish_overlay(n)
 		if main.screen in screens and _overlay_child() == null and not main.busy:
@@ -191,7 +194,7 @@ func _scan(label: String) -> void:
 
 
 ## Phone layout: overlays (mini-games, events, cutscenes) must fit the screen width too.
-func _check_overlay(label: String, n: Node) -> void:
+func _check_overlay(label: String, n) -> void:   # untyped: the overlay may be freed meanwhile
 	if not is_instance_valid(n):
 		return
 	if phone_size == Vector2i.ZERO:
