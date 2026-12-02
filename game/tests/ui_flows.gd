@@ -23,6 +23,8 @@ var _placeholder := RegEx.new()
 var _scanned := {}
 var phone_size := Vector2i.ZERO   # set for --phone / --landscape
 var host: SubViewport
+var _one_screen_seen := 0
+var _one_screen_bad := {}   # label -> first problems (PC layout)
 var touch_index := 0   # Android numbers fingers 0, 1, 2; iOS Safari uses big arbitrary ids
 
 
@@ -45,7 +47,13 @@ func _initialize() -> void:
 		root.add_child(host)
 		host.add_child(main)
 	else:
-		root.add_child(main)
+		# PC: a real 1280x720 window (headless would otherwise be square and hide overflow).
+		main.layout_override = "desktop"
+		host = SubViewport.new()
+		host.size = Vector2i(1280, 720)
+		host.gui_disable_input = false
+		root.add_child(host)
+		host.add_child(main)
 	_run.call_deferred()
 
 
@@ -101,7 +109,8 @@ func _settle(label: String, max_frames := 4000) -> void:
 				handled[n.get_instance_id()] = true
 				await process_frame
 				await _check_overlay(label, n)
-				_finish_overlay(n)
+				if is_instance_valid(n) and not n.is_queued_for_deletion():   # cutscenes may end by themselves meanwhile
+					_finish_overlay(n)
 			continue
 		if main.busy or main.flying:
 			quiet = 0
@@ -121,7 +130,8 @@ func _wait_screen(label: String, screens: Array, max_frames := 4000) -> void:
 			handled[n.get_instance_id()] = true
 			await process_frame
 			await _check_overlay(label, n)
-			_finish_overlay(n)
+			if is_instance_valid(n) and not n.is_queued_for_deletion():
+				_finish_overlay(n)
 		if main.screen in screens and _overlay_child() == null and not main.busy:
 			return
 	check(false, "%s: expected screen %s, got %s" % [label, screens, main.screen])
@@ -169,6 +179,8 @@ func _scan(label: String) -> void:
 				check(false, "%s [%s]: bad text '%s'" % [label, key, t])
 		if phone_size != Vector2i.ZERO:
 			await _check_fits(label + " [" + key + "]")
+		else:
+			await _check_one_screen(label + " [" + key + "]")
 		_scanned[key] = true
 		if pass_i == 0:
 			if main.screen in ["chase", "esc_chase"] or _overlay_child() != null:
@@ -180,10 +192,65 @@ func _scan(label: String) -> void:
 
 ## Phone layout: overlays (mini-games, events, cutscenes) must fit the screen width too.
 func _check_overlay(label: String, n: Node) -> void:
-	if phone_size == Vector2i.ZERO or not is_instance_valid(n):
+	if not is_instance_valid(n):
+		return
+	if phone_size == Vector2i.ZERO:
+		await _check_one_screen("%s overlay %s/%s" % [label, n.get_class(), n.get("kind")])
 		return
 	var what: String = "%s/%s/%s" % [n.get_class(), n.get("kind"), n.get("variant")]
 	await _check_fits("%s overlay %s" % [label, what])
+
+
+## PC layout (1280x720, the smallest a PC window gets: wider or taller windows only add
+## room): everything on screen at once. No visible control past the window edge and no
+## list that would need scrolling (ADR-0016).
+func _check_one_screen(label: String) -> void:
+	await process_frame
+	await process_frame
+	var vp: Vector2 = main.get_viewport().get_visible_rect().size
+	var problems: Array = []
+	for n in main.find_children("*", "Control", true, false):
+		if n.is_queued_for_deletion() or not n.is_visible_in_tree() or n.get_viewport() != main.get_viewport():
+			continue
+		if n is ScrollContainer:
+			var content: Control = null
+			for c in n.get_children():
+				if c is Control and not (c is ScrollBar) and c.visible:
+					content = c
+			if content != null:
+				var need: Vector2 = content.get_combined_minimum_size()
+				if need.y > n.size.y + 2.0:
+					problems.append("%s needs %.0f px of height, has %.0f" % [n.name, need.y, n.size.y])
+			continue
+		var r: Rect2 = n.get_global_rect()
+		if r.size.x <= 0.0 or r.size.y <= 0.0 or _inside_clip(n):
+			continue
+		if r.end.y > vp.y + 2.0 or r.end.x > vp.x + 2.0 or r.position.y < -2.0 or r.position.x < -2.0:
+			problems.append("%s '%s' at %s outside %s" % [n.get_class(), str(n.get("text")).left(24) if n.get("text") != null else n.name, r, vp])
+	# How much the page (or overlay) had to shrink to fit. Only meaningful with real text
+	# rendering: headless Godot measures text about twice as tall (tests/pc_fit.gd runs
+	# under xvfb in CI for that reason).
+	if DisplayServer.get_name() != "headless":
+		var sc := 1.0
+		for f in main.find_children("PageFit", "", true, false) + main.find_children("OverlayFit", "", true, false):
+			if not f.is_queued_for_deletion() and f.is_visible_in_tree():
+				sc = minf(sc, f.scale_used)
+		if sc < 0.85:
+			problems.append("shown at %d%%" % int(sc * 100))
+	_one_screen_seen += 1
+	if not problems.is_empty():
+		_one_screen_bad[label.split(" [")[0]] = problems.slice(0, 3)
+	check(problems.is_empty(), "%s: fits one PC screen (%s)" % [label, "; ".join(problems.slice(0, 2))])
+
+
+## Inside a control that clips its children (maps, globe frames): the parent's check covers it.
+func _inside_clip(n: Control) -> bool:
+	var p := n.get_parent()
+	while p != null and p != main:
+		if p is Control and (p as Control).clip_contents and not (p is ScrollContainer):
+			return true
+		p = p.get_parent()
+	return false
 
 
 ## Phone layout: no visible control may extend past the left/right screen edge.
@@ -651,5 +718,9 @@ func _run() -> void:
 			await _touch_check()
 	main.show_menu()
 	await _scan("menu end")
+	if phone_size == Vector2i.ZERO:
+		print("PC one-screen check: %d screens checked, %d kinds too big" % [_one_screen_seen, _one_screen_bad.size()])
+		for k in _one_screen_bad:
+			print("  TOO BIG: %s -> %s" % [k, _one_screen_bad[k]])
 	print("UI flows%s: %d checks, %d failed, screens scanned: %s" % [" (%dx%d)" % [phone_size.x, phone_size.y] if phone_size != Vector2i.ZERO else "", checks, failures, _scanned.keys().size()])
 	quit(1 if failures > 0 else 0)

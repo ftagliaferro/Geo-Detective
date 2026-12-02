@@ -12,6 +12,7 @@
 | ![Wiretap tuning](docs/screenshots/07_wiretap_locked.png) | ![Globe](docs/screenshots/14_globe_highlight.png) |
 | ![Cutscene](docs/screenshots/04_cutscene_heist.png) | ![Fugitive](docs/screenshots/26_esc_city.png) |
 | ![CCTV](docs/screenshots/08_cctv.png) | ![Board](docs/screenshots/20_board.png) |
+| ![All 15 cases](docs/screenshots/02_cases.png) | ![Results](docs/screenshots/22_results.png) |
 
 **Depth update** — gear before each case, surprise events, the hideout raid, body doubles spotted by the forensic lens, two thieves who split up, and a story told between cases:
 
@@ -73,7 +74,7 @@ This is an original work. It belongs to the *geography/detective* genre, but its
 Juego original de detectives y geografía, con gráficos 3D estilo arcade, hecho en **Godot 4** para PC, Android, iOS y web. Tiene **dos modos**: como detective perseguís a redes criminales por el mundo; como **fugitivo** sos el ladrón y escapás de una inspectora controlada por el juego. En modo detective revisás escuchas, rastros de dinero y cámaras de seguridad, **clavás un pin en un globo 3D** para seguirlos, tachás sospechosos en un pizarrón de corcho y terminás con una persecución arcade. La v1 tiene 15 casos (niveles), español e inglés, anuncios y una compra única para quitarlos. Con la *actualización de profundidad* cada ciudad es un mapa donde elegís qué investigar antes de que se enfríe el rastro, hay eventos sorpresa, el ladrón reacciona cuando te acercás, cada banda tiene su truco, llevás equipo (8 gadgets), hay casos de recuperar el botín, rescatar rehenes y bandas que se separan, pistas combinadas y una historia que atraviesa los 15 casos. Todo el desarrollo queda documentado (decisiones, diario y plan) como proyecto de portfolio.
 
 ## Play the latest build
-▶️ **https://ftagliaferro.github.io/Geo-Detective/** — built and deployed automatically by GitHub Actions on every push to `main`. Works on desktop and phone browsers: on phones the UI switches to a single-column touch layout (portrait or landscape) — see [ADR-0013](docs/decisions/0013-phone-layout.md). New players get a step-by-step guide in their first case and first escape ([ADR-0014](docs/decisions/0014-guided-tutorial.md)).
+▶️ **https://ftagliaferro.github.io/Geo-Detective/** — built and deployed automatically by GitHub Actions on every push to `main`. Works on desktop and phone browsers: on PC every screen fits the window with no scrolling ([ADR-0016](docs/decisions/0016-pc-one-screen.md)); on phones the UI switches to a single-column touch layout (portrait or landscape) — see [ADR-0013](docs/decisions/0013-phone-layout.md). New players get a step-by-step guide in their first case and first escape ([ADR-0014](docs/decisions/0014-guided-tutorial.md)).
 
 ## Development
 ```bash
@@ -96,4 +97,8 @@ godot --headless --path game --script res://tests/tutorial_flow.gd [-- --phone|-
 
 # City maps: no pin, label or landmark covers another, for every city and screen size
 godot --headless --path game --script res://tests/city_map_check.gd
+
+# PC layout: every screen fits 1280x720 with no scrolling. Needs real text rendering
+# (headless Godot measures text about twice as tall), e.g. under xvfb:
+xvfb-run -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --script res://tests/pc_fit.gd
 ```

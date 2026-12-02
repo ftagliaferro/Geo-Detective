@@ -63,6 +63,14 @@ jobs:
           grep -q "City maps: .* 0 failed" maps.log
           ! grep -E "SCRIPT ERROR|Parse Error|FAIL:" maps.log
 
+      - name: PC layout (1280x720, real text rendering; every screen fits without scrolling)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --path game --rendering-driver opengl3 --script res://tests/pc_fit.gd 2>&1 | tee pcfit.log
+          grep -q "PC fit (1280x720): .* 0 failed" pcfit.log
+          ! grep -E "SCRIPT ERROR|Parse Error|FAIL:" pcfit.log
+
       - name: UI smoke test (every screen, both modes)
         run: |
           timeout 300 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --script res://tests/smoke_ui.gd 2>&1 | tee smoke.log

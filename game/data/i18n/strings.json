@@ -1771,6 +1771,18 @@
     "event_source": {
       "es": "Imprevisto",
       "en": "Event"
+    },
+    "notebook_here": {
+      "es": "En {city}",
+      "en": "In {city}"
+    },
+    "notebook_before": {
+      "es": "Antes, en {city}",
+      "en": "Before, in {city}"
+    },
+    "notebook_earlier": {
+      "es": "Ciudades anteriores: {route}",
+      "en": "Earlier cities: {route}"
     }
   }
 }

@@ -33,7 +33,13 @@ func _initialize() -> void:
 		root.add_child(host)
 		host.add_child(main)
 	else:
-		root.add_child(main)
+		# PC: a real 1280x720 window (headless would otherwise be square).
+		main.layout_override = "desktop"
+		host = SubViewport.new()
+		host.size = Vector2i(1280, 720)
+		host.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(host)
+		host.add_child(main)
 	if out_dir != "":
 		DirAccess.make_dir_recursive_absolute(out_dir)
 	_run.call_deferred()
@@ -52,7 +58,7 @@ func _frames(n: int) -> void:
 
 
 func _vp() -> Vector2:
-	return Vector2(phone_size) if phone_size != Vector2i.ZERO else root.get_visible_rect().size
+	return Vector2(phone_size) if phone_size != Vector2i.ZERO else Vector2(1280, 720)
 
 
 func _overlay_child() -> Node:
@@ -90,7 +96,8 @@ func _settle() -> void:
 			if not handled.has(n.get_instance_id()):
 				handled[n.get_instance_id()] = true
 				await process_frame
-				_finish_overlay(n)
+				if is_instance_valid(n) and not n.is_queued_for_deletion():
+					_finish_overlay(n)
 			continue
 		if main.busy or main.flying:
 			quiet = 0
