@@ -10,13 +10,14 @@
 |---|---|
 | ![Home](docs/screenshots/pursuit_home.png) | ![A round](docs/screenshots/pursuit_round.png) |
 | ![Sighting](docs/screenshots/pursuit_sighting.png) | ![Arrest](docs/screenshots/pursuit_arrest.png) |
+| ![Intercepted message](docs/screenshots/pursuit_message.png) | ![Action chase](docs/screenshots/pursuit_action.png) |
 | ![Results](docs/screenshots/pursuit_results.png) | ![All 15 cases](docs/screenshots/pursuit_cases.png) |
 
 **On a phone** (portrait, one thumb):
 
-| | | | |
-|---|---|---|---|
-| ![Home on phone](docs/screenshots/phone_pursuit_home.png) | ![A round on phone](docs/screenshots/phone_pursuit_round.png) | ![Arrest on phone](docs/screenshots/phone_pursuit_arrest.png) | ![Results on phone](docs/screenshots/phone_pursuit_results.png) |
+| | | | | | |
+|---|---|---|---|---|---|
+| ![Home on phone](docs/screenshots/phone_pursuit_home.png) | ![A round on phone](docs/screenshots/phone_pursuit_round.png) | ![Message on phone](docs/screenshots/phone_pursuit_message.png) | ![Action chase on phone](docs/screenshots/phone_pursuit_action.png) | ![Arrest on phone](docs/screenshots/phone_pursuit_arrest.png) | ![Results on phone](docs/screenshots/phone_pursuit_results.png) |
 
 *Rendered automatically by `game/tests/pursuit_tour.gd` (xvfb + OpenGL).*
 
