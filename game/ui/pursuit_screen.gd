@@ -14,6 +14,9 @@ const FlagView = preload("res://ui/flag_view.gd")
 const SuspectPortrait = preload("res://ui/suspect_portrait.gd")
 const Minigame = preload("res://ui/minigame.gd")
 const Pursuit = preload("res://core/pursuit.gd")
+const FitBox = preload("res://ui/fit_box.gd")
+const RoofChase = preload("res://ui/roof_chase.gd")
+const ChaseView = preload("res://ui/chase_view.gd")
 
 const PIXELATE := """
 shader_type canvas_item;
@@ -49,6 +52,13 @@ var _suspect_row: HFlowContainer
 var _question: Label
 var _photo: TextureRect
 var _photo_mat: ShaderMaterial
+var _tag_label: Label
+var _tag_icon: Control
+var _msg_box: VBoxContainer          # intercepted-message rounds: the lines
+var _msg_wrap: Control               # the message layer inside the big card
+var _msg_lines: Array = []           # [{label, text, shown, jammed}]
+var _taunt: PanelContainer
+var _msg_hint_done := false
 var _cards: Array = []      # [{panel, content, veil, bar, index}]
 var _options: GridContainer
 var _play_area: Control      # cards + options (hidden at the arrest)
@@ -247,7 +257,26 @@ func _photo_card(parent: Control) -> void:
 	var ic := IconView.new()
 	ic.setup("cctv", Color.WHITE, 16)
 	th.add_child(ic)
-	_lbl(th, _s("p_card_photo").to_upper(), 11, Color.WHITE, "ui_bold")
+	_tag_icon = ic
+	_tag_label = _lbl(th, _s("p_card_photo").to_upper(), 11, Color.WHITE, "ui_bold")
+	# Intercepted-message rounds use the same slot: three lines on a dark screen.
+	var mm := MarginContainer.new()
+	for side in ["left", "right", "bottom"]:
+		mm.add_theme_constant_override("margin_" + side, 16)
+	mm.add_theme_constant_override("margin_top", 44)
+	p.add_child(mm)
+	_msg_wrap = mm
+	# The lines never push the screen: if long, they shrink to fit the card (ui/fit_box.gd).
+	var fit := FitBox.new()
+	fit.name = "MessageFit"
+	mm.add_child(fit)
+	_msg_box = _vb(fit, 12 if portrait else 14)
+	_msg_box.name = "MessageCard"
+	for i in range(3):
+		var l := _lbl(_msg_box, "", 15 if main.compact else 21, Color("d7f5e3"), "mono")
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_msg_lines.append({"label": l, "text": "", "shown": false, "jammed": false})
+	mm.visible = false
 
 
 func _card_row(parent: Control) -> void:
@@ -299,26 +328,45 @@ func _start_round_ui() -> void:
 		return
 	_question.text = _s("p_where")
 	_progress.text = (_s("p_endless_n", {"n": run.leg + 1}) if run.mode == "endless" else _s("p_city_n", {"n": run.leg + 1, "total": run.legs.size()})) + "  ·  " + _s("p_from", {"city": _city(lg["from"])})
-	# Photo
-	var path: String = lg["cards"][0]["image"]
-	_photo.texture = load(path) if ResourceLoader.exists(path) else null
-	_photo_mat.set_shader_parameter("cells", 6.0)
+	# Big card: the street camera, or an intercepted message
+	var msg: bool = lg.get("type") == "wiretap"
+	_photo.visible = not msg
+	_msg_wrap.visible = msg
+	_tag_icon.call("setup", "wiretap" if msg else "cctv", Color.WHITE, 16)
+	_tag_label.text = _s("p_card_message" if msg else "p_card_photo").to_upper()
+	if msg:
+		var lines: Array = lg["cards"][0]["lines"]
+		for i in range(_msg_lines.size()):
+			var ml: Dictionary = _msg_lines[i]
+			ml["text"] = main.loc.t(lines[i]) if i < lines.size() else ""
+			ml["shown"] = false
+			ml["jammed"] = lg.get("twist") == "jam"
+			(ml["label"] as Label).text = ""
+	else:
+		var path: String = lg["cards"][0]["image"]
+		_photo.texture = load(path) if ResourceLoader.exists(path) else null
+		_photo_mat.set_shader_parameter("cells", 6.0)
 	# Small cards (hidden until their time)
 	for c in _cards:
 		for n in (c["content"] as Control).get_children():
 			(c["content"] as Control).remove_child(n)
 			n.queue_free()
-		_fill_card(c["content"], lg["cards"][c["index"]])
+		var card: Dictionary = lg["cards"][c["index"]]
+		_fill_card(c["content"], card)
 		(c["content"] as Control).visible = false
 		(c["veil"] as Control).visible = true
 		(c["panel"] as Control).modulate = Color.WHITE
+		(c["panel"] as Control).visible = card["type"] != "none"
 	# Options
 	for b in _options.get_children():
 		_options.remove_child(b)   # now, so the new buttons keep their names (Option_<city>)
 		b.queue_free()
+	var k := 0
 	for o in lg["options"]:
-		_options.add_child(_option_button(o))
+		k += 1
+		_options.add_child(_option_button(o, k))
 	_update_cards()
+	_maybe_taunt()
 
 
 func _fill_card(parent: Control, card: Dictionary) -> void:
@@ -343,6 +391,18 @@ func _fill_card(parent: Control, card: Dictionary) -> void:
 			f.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			parent.add_child(f)
 			f.setup(card["cc"])
+		"sea":
+			var sh := HBoxContainer.new()
+			sh.alignment = BoxContainer.ALIGNMENT_CENTER
+			sh.add_theme_constant_override("separation", 4)
+			parent.add_child(sh)
+			var si := IconView.new()
+			si.setup("plane", Style.SKY, 16)
+			sh.add_child(si)
+			_lbl(sh, _s("p_card_sea").to_upper(), 11, Style.MUTED, "ui_bold")
+			var sl := _lbl(parent, _s("p_card_sea_d"), 13, Style.INK, "ui_bold")
+			sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		"landmark":
 			var head2 := HBoxContainer.new()
 			head2.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -357,7 +417,7 @@ func _fill_card(parent: Control, card: Dictionary) -> void:
 			lm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
-func _option_button(city_id: String) -> Button:
+func _option_button(city_id: String, key := 0) -> Button:
 	var b := Button.new()
 	b.name = "Option_" + city_id
 	b.focus_mode = Control.FOCUS_NONE
@@ -377,6 +437,8 @@ func _option_button(city_id: String) -> Button:
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var c := _lbl(v, _country(city_id), 13, Style.INK2)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if key > 0 and not main.compact:
+		_key_badge(b, key)   # PC: keys 1-4 pick a destination
 	b.pressed.connect(_on_option.bind(city_id, b))
 	return b
 
@@ -384,6 +446,20 @@ func _option_button(city_id: String) -> Button:
 func _update_cards() -> void:
 	var shown: int = run.cards_shown()
 	_photo_mat.set_shader_parameter("cells", lerpf(6.0, 170.0, pow(run.photo_clarity(), 1.6)))
+	if _msg_wrap.visible:
+		for i in range(_msg_lines.size()):
+			var ml: Dictionary = _msg_lines[i]
+			var lab: Label = ml["label"]
+			if i < shown and not ml["shown"]:
+				ml["shown"] = true
+				lab.text = _jam(ml["text"]) if ml["jammed"] else "› " + ml["text"]
+				Fx.type_in(lab, 70.0)
+				Sfx.play("static" if ml["jammed"] else "tick", -10.0)
+			elif ml["shown"] and ml["jammed"] and run.t >= i * Pursuit.CARD_EVERY + 2.0:
+				ml["jammed"] = false
+				lab.text = "› " + ml["text"]
+				lab.visible_ratio = 1.0
+				Fx.pulse(lab, 1)
 	for c in _cards:
 		var i: int = c["index"]
 		var visible_now: bool = i < shown
@@ -460,11 +536,16 @@ func _on_option(city_id: String, b: Button) -> void:
 	if _ended:
 		return
 	if r.get("caught", false):
-		await _banner(_s("p_endless_caught" if run.mode == "endless" else "p_caught_early", {"n": r.get("bonus", 0)}), Style.CORAL, "cuffs")
+		await _banner(_s("p_endless_caught" if run.mode == "endless" else "p_corner", {"n": r.get("bonus", 0)}), Style.CORAL, "cuffs")
 		_count_score()
+		if r.get("revealed", false):
+			_refresh_suspects()
+			Fx.pulse(_suspect_row, 2)
 	await _fly(r["to"])
 	if run.status == "sighting":
 		await _sighting()
+	if run.status == "action":
+		await _action()
 	if run.status == "arrest":
 		_show_arrest()
 		return
@@ -472,6 +553,9 @@ func _on_option(city_id: String, b: Button) -> void:
 	_busy = false
 	if tutorial and run.leg == 1:
 		_show_hint("track", _s("tut_p_track"), _track, false, 2.8)
+	elif tutorial and run.current().get("type") == "wiretap" and not _msg_hint_done:
+		_msg_hint_done = true
+		_show_hint("message", _s("tut_p_message"), _find_child("PhotoCard"), false, 3.5)
 
 
 func _update_combo() -> void:
@@ -577,6 +661,134 @@ func _sighting() -> void:
 	if ok:
 		Fx.pulse(_suspect_row, 2)
 	_count_score()
+
+
+## The action chase (ADR-0018): rooftops, a car chase or a boat chase, by city.
+func _action() -> void:
+	var city: String = run.legs[run.leg - 1]["to"]
+	var kind := "canal" if city in main.WATER_CITIES else ("roof" if run.leg % 2 == 0 else "street")
+	var box := _overlay_box(Color(Style.NAVY, 0.94))
+	var vp: Vector2 = main._vp()
+	var v := _vb(box, 8)
+	v.custom_minimum_size.x = minf(vp.x - 24.0, 900.0)
+	var short: bool = vp.y < 500.0
+	var t := _lbl(v, _s("p_action_title_" + kind, {"city": _city(city)}), 24 if portrait else (19 if short else 28), Color.WHITE, "display")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var help := _lbl(v, main.loc.s("chase_help_" + kind), 12 if short else (13 if portrait else 14), Color(1, 1, 1, 0.8))
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var frame := _panel(v, Color("0f1a2b"), 4, 16)
+	frame.name = "ActionFrame"
+	var chase: Control = main._make_chase(kind, false)
+	chase.name = "ActionChase"
+	chase.custom_minimum_size = Vector2(v.custom_minimum_size.x - 8.0, clampf(vp.y * (0.55 if portrait else 0.6), 180.0, 430.0) if not short else vp.y - 200.0)
+	frame.add_child(chase)
+	if kind == "canal":
+		chase.set_canal_theme()
+	var go := _lbl(v, "3", 28 if short else 40, Style.CORAL, "display")
+	go.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Sfx.play("siren", -6.0)
+	for k in ["3", "2", "1", _s("p_action_go")]:
+		if not is_inside_tree():
+			return
+		go.text = k
+		Sfx.play("tick", -6.0)
+		await get_tree().create_timer(0.55).timeout
+	go.text = ""
+	chase.start(run.seed_value + run.leg)
+	var won: bool = await chase.finished
+	_close(box)
+	var before: int = run.score
+	run.resolve_action(won)
+	_refresh_suspects()
+	if won:
+		await _banner(_s("p_action_won", {"n": run.score - before}), Style.GREEN, "cuffs")
+		Fx.pulse(_suspect_row, 2)
+	else:
+		await _banner(_s("p_action_lost"), Style.ROSE)
+	_count_score()
+
+
+## Now and then the thief taunts you (their messages from the story, far or close).
+func _maybe_taunt() -> void:
+	if run.leg == 0 or run.leg % 3 != 1:
+		return
+	var kind := "far" if run.d > 55.0 else ("close" if run.d < 30.0 else "")
+	if kind == "":
+		return
+	var msgs: Array = main.data.story.get("messages", {}).get(kind, [])
+	if msgs.is_empty():
+		return
+	if _taunt and is_instance_valid(_taunt):
+		_taunt.queue_free()
+	var text: String = main.loc.t(msgs[(run.leg + run.seed_value) % msgs.size()]).replace("{city}", _city(run.current()["from"]))
+	_taunt = _panel(_layer, Style.NAVY, 8, 12)
+	_taunt.name = "Taunt"
+	_taunt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _lbl(_taunt, text, 13, Color.WHITE, "mono")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = minf(320.0, _track.size.x - 24.0)
+	_taunt.reset_size()
+	var tr := _track.get_global_rect()
+	tr.position -= global_position
+	var thief_x: float = tr.position.x + tr.size.x * (0.07 + 0.79 * clampf(run.d / 100.0, 0.0, 1.0))
+	_taunt.position = Vector2(clampf(thief_x - _taunt.size.x / 2.0, 4.0, size.x - _taunt.size.x - 4.0), tr.end.y + 2.0)
+	_taunt.modulate.a = 0.0
+	var tw := _taunt.create_tween()
+	tw.tween_property(_taunt, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(2.8)
+	tw.tween_property(_taunt, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(_taunt.queue_free)
+
+
+## Zero Signal interference: every third word blacked out (the line clears after 2 s).
+func _jam(text: String) -> String:
+	var words := text.split(" ")
+	for i in range(words.size()):
+		if i % 3 == 1:
+			words[i] = "▮".repeat(clampi(words[i].length(), 2, 8))
+	return "› " + " ".join(words)
+
+
+func _key_badge(b: Control, key: int) -> void:
+	var kb := Label.new()
+	kb.text = str(key)
+	kb.add_theme_font_override("font", Style.font("ui_bold"))
+	kb.add_theme_font_size_override("font_size", 12)
+	kb.add_theme_color_override("font_color", Style.MUTED)
+	kb.position = Vector2(12, 8)
+	kb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(kb)
+
+
+## PC: 1-4 pick a destination (1-6 a suspect at the arrest), Esc or P pauses.
+func _unhandled_input(event: InputEvent) -> void:
+	if _ended or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var key: int = (event as InputEventKey).keycode
+	if key in [KEY_ESCAPE, KEY_P]:
+		if not _paused and not _busy:
+			_pause()
+		get_viewport().set_input_as_handled()
+		return
+	var n := -1
+	if key >= KEY_1 and key <= KEY_9:
+		n = key - KEY_1
+	elif key >= KEY_KP_1 and key <= KEY_KP_9:
+		n = key - KEY_KP_1
+	if n < 0 or _paused or _busy:
+		return
+	var holder: Node = null
+	if run.status == "playing":
+		holder = _options
+	elif run.status == "arrest" and _arrest:
+		holder = _arrest.find_child("Lineup", true, false)
+	if holder and n < holder.get_child_count():
+		var b := holder.get_child(n) as Button
+		if b and not b.disabled:
+			b.pressed.emit()
+			get_viewport().set_input_as_handled()
 
 
 func _banner(text: String, col: Color, icon := "") -> void:
@@ -686,6 +898,8 @@ func _suspect_button(sid: String) -> Button:
 	portrait_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(portrait_view)
 	portrait_view.setup(main.data.suspects[sid], false)
+	if not main.compact:
+		_key_badge(b, run.lineup.find(sid) + 1)
 	b.pressed.connect(_on_suspect.bind(sid, b, portrait_view))
 	return b
 
@@ -753,6 +967,11 @@ func _pause() -> void:
 		_close(box)
 		_paused = false, "primary")
 	resume.name = "ResumeButton"
+	var snd: Button = main._button(v, main.loc.s("sound_off") if Sfx.muted else main.loc.s("sound_on"), func(): pass)
+	snd.name = "PauseSound"
+	snd.pressed.connect(func():
+		Sfx.muted = not Sfx.muted
+		snd.text = main.loc.s("sound_off") if Sfx.muted else main.loc.s("sound_on"))
 	main._button(v, _s("p_restart"), func():
 		_close(box)
 		_ended = true

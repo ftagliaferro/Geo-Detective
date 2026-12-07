@@ -1,4 +1,5 @@
-## "Persecución" (ADR-0017): a real-time chase through a few cities, then an arrest.
+## "Persecución" (ADR-0017, rhythm and variety ADR-0018): a real-time chase through a
+## string of cities, with set pieces on the way (sightings, an action chase), then an arrest.
 ## Engine-agnostic: the UI calls tick(dt) while a round runs and answer()/resolve_*() on
 ## taps; everything else (routes, clue cards, distractors, the line-up) is built here,
 ## deterministically from the seed.
@@ -13,7 +14,13 @@ const ESCAPE := 100.0           # thief distance at which they are gone
 const WRONG_PENALTY := 12.0
 const SIGHT_GAIN := 10.0
 const SIGHT_POINTS := 150
-const EARLY_BONUS := 400        # per city skipped when caught early (what a fast answer earns)
+const CORNER_BONUS := 250       # caught up with them: they bolt, you keep the points
+const CORNER_RESET := 25.0      # ... and they are this far again
+const ACTION_GAIN := 25.0       # action chase won: this much closer
+const ACTION_LOSS := 10.0       # action chase lost: this much further
+const ACTION_POINTS := 400
+const WIRETAP_PACE := 0.8       # the thief is slower while you read a message
+const ENDLESS_BEAT_EVERY := 4   # endless: a sighting or an action chase every 4 cities
 const ARREST_POINTS := 300
 const ARREST_SECOND := 30
 const ARREST_WRONG := 2.0
@@ -21,7 +28,6 @@ const COMBO_STEP := 0.5
 const COMBO_MAX := 3.0
 const PERFECT_T := 2.5
 const LINEUP := 6
-const ENDLESS_SIGHT_EVERY := 4
 const ENDLESS_CATCH_BONUS := 500
 
 var data
@@ -29,13 +35,15 @@ var mode := "case"              # "case", "daily", "endless"
 var case_id := ""
 var seed_value := 0
 var rng := RandomNumberGenerator.new()
-var legs: Array = []            # [{from, to, options, cards, sighting}]
+var legs: Array = []            # [{from, to, type, twist, options, cards, beat}]
 var leg := 0                    # current leg (round) index
 var d := 40.0                   # thief distance: 0 caught, 100 escaped
 var v := 2.2                    # how fast the thief pulls away (per second)
 var level := 1                  # distractor closeness 1..3
 var t := 0.0                    # seconds into the current round
-var status := "playing"         # playing, sighting, arrest, won, lost
+var status := "playing"         # playing, sighting, action, arrest, won, lost
+var network := ""               # the gang (campaign): picks the twists
+var corners := 0                # times you caught up with them
 var score := 0
 var streak := 0
 var best_streak := 0
@@ -51,7 +59,6 @@ var known := 0                  # how many of them the player knows
 var lineup: Array = []          # suspect ids for the arrest
 var arrest_left := 0.0
 var arrest_limit := 0.0
-var caught_early := false
 var last: Dictionary = {}       # what the last answer did (for the UI)
 var _pool: Array = []           # cities usable as destinations / options
 
@@ -88,25 +95,27 @@ static func _sorted_keys(dict: Dictionary) -> Array:
 func _build_case() -> void:
 	var cd: Dictionary = data.cases[case_id]
 	var n := int(cd["number"])
+	network = str(cd.get("network", ""))
 	# The first three cases are gentle (they teach the game); then the thief speeds up.
-	v = (1.7 + 0.2 * (n - 1)) if n <= 3 else 2.2 + 0.13 * (n - 1)
+	v = (1.3 + 0.2 * (n - 1)) if n <= 3 else 2.2 + 0.14 * (n - 1)
 	d = 30.0 if n <= 3 else 40.0
 	level = 1 if n <= 3 else (2 if n <= 9 else 3)
-	var route: Array = cd["route"]
+	# 7 rounds in case 1 up to 15 in case 15 (about two to three minutes).
+	var route := _expand_route(cd["route"], 7 + int((n - 1) * 0.6))
 	for i in range(route.size() - 1):
-		legs.append(_make_leg(route[i], route[i + 1]))
-	_mark_sightings()
+		legs.append(_make_leg(route[i], route[i + 1], i))
+	_mark_beats()
 	_choose_culprit(str(cd["culprit"]))
 
 
 func _build_daily() -> void:
-	v = 3.0
+	v = 2.8
 	d = 40.0
 	level = 2
-	var route: Array = _random_route(7)
+	var route: Array = _random_route(12)
 	for i in range(route.size() - 1):
-		legs.append(_make_leg(route[i], route[i + 1]))
-	_mark_sightings()
+		legs.append(_make_leg(route[i], route[i + 1], i))
+	_mark_beats()
 	var ids := _sorted_keys(data.suspects)
 	_choose_culprit(ids[rng.randi_range(0, ids.size() - 1)])
 
@@ -117,7 +126,7 @@ func _build_endless() -> void:
 	level = 1
 	var start: String = _pool[rng.randi_range(0, _pool.size() - 1)]
 	visited.append(start)
-	legs.append(_make_leg(start, _next_city(start, [start])))
+	legs.append(_make_leg(start, _next_city(start, [start]), 0))
 
 
 ## Endless: the next city, never one of the last few.
@@ -136,17 +145,57 @@ func _random_route(n: int) -> Array:
 	return out
 
 
-## Sightings at about a third and two thirds of the route (never on the last leg).
-func _mark_sightings() -> void:
+## The case's own cities stay in order (first and last included); extra cities from the
+## pool are slotted in between until there are `rounds` legs. No city twice.
+func _expand_route(route: Array, rounds: int) -> Array:
+	var out: Array = route.duplicate()
+	var spare: Array = _pool.filter(func(c): return not c in route)
+	_shuffle(spare)
+	while out.size() < rounds + 1 and not spare.is_empty():
+		var at := rng.randi_range(1, out.size() - 1)
+		out.insert(at, spare.pop_back())
+	return out
+
+
+## Set pieces on the way: a sighting at about a quarter, the action chase in the middle,
+## another sighting at three quarters (never after the last leg).
+func _mark_beats() -> void:
 	var n := legs.size()
-	for i in [int((n - 1) / 3.0), int(2.0 * (n - 1) / 3.0)]:
-		if i < n - 1 or n == 1:
-			legs[i]["sighting"] = true
+	var spots := {int(n * 0.25): "sighting", int(n * 0.5): "action", int(n * 0.75): "sighting"}
+	for i in spots:
+		if i < n - 1 and legs[i]["beat"] == "":
+			legs[i]["beat"] = spots[i]
 
 
-func _make_leg(from: String, to: String) -> Dictionary:
+## Round types: the street camera (most rounds) and, every third round, an intercepted
+## message (the city's text clues, hardest first). Gang twists (campaign, from case 4):
+## Blue Harbour sails (no flag on camera rounds), Zero Signal jams the messages, the Glass
+## Serpent does both.
+func _make_leg(from: String, to: String, index: int) -> Dictionary:
 	var options := _options_for(from, to)
-	return {"from": from, "to": to, "options": options, "cards": _cards_for(to, options), "sighting": false}
+	var type := "wiretap" if index % 3 == 2 else "camera"
+	var twist := ""
+	if mode == "case" and int(data.cases[case_id]["number"]) >= 4 and index % 2 == 1:
+		if type == "camera" and network in ["blue_harbour", "glass_serpent"]:
+			twist = "sea"
+		elif type == "wiretap" and network in ["zero_signal", "glass_serpent"]:
+			twist = "jam"
+	var cards: Array = _cards_for(to, options) if type == "camera" else _message_cards(to)
+	if twist == "sea":
+		cards[2] = {"type": "sea"}
+	return {"from": from, "to": to, "type": type, "twist": twist, "options": options, "cards": cards, "beat": ""}
+
+
+## An intercepted message: three lines (hardest clue first), then the flag.
+func _message_cards(to: String) -> Array:
+	var c: Dictionary = data.cities[to]
+	var lines: Array = []
+	for tier in [3, 2, 1]:
+		for cl in c.get("clues", []):
+			if int(cl["tier"]) == tier:
+				lines.append({"es": cl["es"], "en": cl["en"]})
+				break
+	return [{"type": "message", "lines": lines}, {"type": "none"}, {"type": "none"}, {"type": "flag", "cc": str(c["country_code"])}]
 
 
 func _facts_of(city_id: String) -> Dictionary:
@@ -316,7 +365,7 @@ func tick(dt: float) -> void:
 	if status != "playing":
 		return
 	t += dt
-	d += v * dt
+	d += v * dt * (WIRETAP_PACE if current().get("type") == "wiretap" else 1.0)
 	if d >= ESCAPE:
 		d = ESCAPE
 		status = "lost"
@@ -366,21 +415,25 @@ func answer(city_id: String) -> Dictionary:
 	if mode == "endless":
 		return _endless_next(lg)
 	if d <= 0.0:
-		# Caught up with them: straight to the arrest, everything in plain sight.
-		d = 0.0
-		var skipped := legs.size() - leg
-		caught_early = true
-		known = features.size()
-		score += EARLY_BONUS * skipped
+		# Caught up with them: they see you and bolt. You keep the points and a good look.
+		corners += 1
+		score += CORNER_BONUS
+		d = CORNER_RESET
 		last["caught"] = true
-		last["bonus"] = EARLY_BONUS * skipped
-		_start_arrest()
-		return last
-	if lg.get("sighting", false):
-		status = "sighting"
-		last["sighting"] = true
-	elif leg >= legs.size():
-		_start_arrest()
+		last["bonus"] = CORNER_BONUS
+		if known < features.size():
+			known += 1
+			last["revealed"] = true
+	match str(lg.get("beat", "")):
+		"sighting":
+			status = "sighting"
+			last["sighting"] = true
+		"action":
+			status = "action"
+			last["action"] = true
+		_:
+			if leg >= legs.size():
+				_start_arrest()
 	return last
 
 
@@ -389,16 +442,17 @@ func _endless_next(lg: Dictionary) -> Dictionary:
 	v = 2.4 + 0.1 * n
 	level = 1 if n < 5 else (2 if n < 10 else 3)
 	if d <= 0.0:
+		corners += 1
 		score += ENDLESS_CATCH_BONUS
 		last["caught"] = true
 		last["bonus"] = ENDLESS_CATCH_BONUS
 		d = 35.0
 		v += 0.3
 	var recent: Array = legs.slice(maxi(0, legs.size() - 6)).map(func(l): return l["from"])
-	legs.append(_make_leg(lg["to"], _next_city(lg["to"], recent)))
-	if n % ENDLESS_SIGHT_EVERY == 0:
-		status = "sighting"
-		last["sighting"] = true
+	legs.append(_make_leg(lg["to"], _next_city(lg["to"], recent), n))
+	if n % ENDLESS_BEAT_EVERY == 0:
+		status = "action" if n % (2 * ENDLESS_BEAT_EVERY) == 0 else "sighting"
+		last[status] = true
 	return last
 
 
@@ -418,6 +472,23 @@ func resolve_sighting(won: bool) -> void:
 
 
 ## The closer you got, the more time to pick them out (the first cases add three seconds).
+## The action chase (rooftops, street or canal) ended.
+func resolve_action(won: bool) -> void:
+	if status != "action":
+		return
+	if won:
+		d = maxf(0.0, d - ACTION_GAIN)
+		score += ACTION_POINTS
+		if mode != "endless":
+			known = mini(features.size(), known + 1)
+	else:
+		d = minf(ESCAPE - 5.0, d + ACTION_LOSS)
+	if mode != "endless" and leg >= legs.size():
+		_start_arrest()
+	else:
+		status = "playing"
+
+
 func _start_arrest() -> void:
 	status = "arrest"
 	arrest_limit = clampf(14.0 - d / 10.0, 6.0, 14.0) + (3.0 if gentle() else 0.0)

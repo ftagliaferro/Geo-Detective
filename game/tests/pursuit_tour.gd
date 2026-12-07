@@ -49,7 +49,7 @@ func _ready_screen(max_frames := 600) -> void:
 	for i in range(max_frames):
 		await process_frame
 		var ps = _screen()
-		if ps and not ps.debug_busy():
+		if ps and (not ps.debug_busy() or ps.find_child("ActionChase", true, false) or ps.find_child("SightingGame", true, false)):
 			return
 
 
@@ -89,9 +89,16 @@ func _run() -> void:
 	ps.debug_option(true).pressed.emit()
 	await _shot("right_answer", 8)
 	await _shot("flight", 30)
-	# Jump to a sighting
+	# A message round (the 3rd city), then on to the first sighting
 	await _ready_screen()
-	while ps.run.status == "playing" and not ps.run.current().get("sighting", false):
+	while ps.run.status == "playing" and ps.run.current().get("type") != "wiretap":
+		ps.run.t = 3.0
+		ps.debug_option(true).pressed.emit()
+		await _ready_screen()
+	ps.run.t = 5.4
+	ps._update_cards()
+	await _shot("message_round", 40)
+	while ps.run.status == "playing" and ps.run.current().get("beat", "") != "sighting":
 		ps.run.t = 3.0
 		ps.debug_option(true).pressed.emit()
 		await _ready_screen()
@@ -108,8 +115,23 @@ func _run() -> void:
 			mg.hit()
 	await _ready_screen()
 	await _shot("after_sighting", 10)
+	# On to the action chase
+	var action_shot := false
 	# Run to the arrest
-	while ps.run.status in ["playing", "sighting"]:
+	while ps.run.status in ["playing", "sighting", "action"]:
+		var ch = ps.find_child("ActionChase", true, false)
+		if ch and not ch.is_queued_for_deletion():
+			if not action_shot:
+				for i in range(400):
+					await process_frame
+					if ch.running:
+						break
+				await _shot("action_chase", 60)
+				action_shot = true
+			if ch.running:
+				ch._end(true)
+			await _frames(5)
+			continue
 		await _ready_screen()
 		if ps.run.status == "sighting":
 			var mg2 = ps.find_child("SightingGame", true, false)
@@ -117,8 +139,13 @@ func _run() -> void:
 				for i in range(3):
 					mg2.hit()
 			continue
-		if ps.run.status != "playing":
-			break
+		if ps.run.status == "action":
+			continue
+		if ps.run.status != "playing" or ps.debug_busy():
+			if ps.run.status in ["arrest", "won", "lost"]:
+				break
+			await _frames(3)
+			continue
 		ps.run.t = 4.0
 		var b: Button = ps.debug_option(true)
 		if b:

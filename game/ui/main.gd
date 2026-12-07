@@ -1193,13 +1193,12 @@ func show_pursuit_results() -> void:
 	_chrome(loc.s("r_score"), true)
 	var col := _vbox(page, 12)
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var row := _row(col, 16)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# Left: verdict, thief, score, stars
 	var card := _card(row, 22 if not compact else 16)
 	var cardp := card.get_parent() as Control
 	cardp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cardp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var title: String = loc.s("r_caught") if won else (loc.s("r_endless", {"n": run.leg}) if pmode == "endless" else loc.s("r_escaped"))
 	var th := _title(card, title, 40 if not compact else 32, Style.GREEN if won else (Style.CORAL if pmode == "endless" else Style.ROSE))
 	th.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1233,6 +1232,9 @@ func show_pursuit_results() -> void:
 		_label(sv, loc.s("r_best", {"n": best}), 14, Style.INK2, "ui_bold")
 	var stats := _wrap(_label(card, loc.s("r_stats", {"right": run.right, "wrong": run.wrong, "combo": ("%.1f" % minf(1.0 + 0.5 * maxi(0, run.best_streak - 1), 3.0)).trim_suffix(".0")}), 14, Style.INK2))
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if run.perfects > 0 or run.corners > 0:
+		var st2 := _wrap(_label(card, loc.s("r_stats2", {"p": run.perfects, "c": run.corners}), 14, Style.CORAL, "ui_bold"))
+		st2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if pmode == "daily":
 		var dl := _wrap(_label(card, loc.s("r_streak", {"n": progress.streak_now(_today(), _yesterday())}) + "  ·  " + loc.s("r_daily_back"), 14, Style.CORAL, "ui_bold"))
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

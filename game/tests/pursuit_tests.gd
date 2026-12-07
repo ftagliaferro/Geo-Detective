@@ -37,11 +37,11 @@ func _cases() -> Array:
 
 
 ## A bot: answers at `at` seconds into each round; every `wrong_every`-th round it first
-## taps a wrong option; wins sightings if `sight`; taps the culprit after `arrest_wait` s
-## (after `arrest_misses` wrong suspects).
+## taps a wrong option; wins sightings and action chases if `sight`; taps the culprit
+## after `arrest_wait` s (after `arrest_misses` wrong suspects).
 func _play(p, at: float, wrong_every := 0, sight := true, arrest_wait := 1.5, arrest_misses := 0, max_legs := 200) -> void:
 	var rounds := 0
-	while p.status in ["playing", "sighting", "arrest"] and rounds < max_legs:
+	while p.status in ["playing", "sighting", "action", "arrest"] and rounds < max_legs:
 		match p.status:
 			"playing":
 				var lg: Dictionary = p.current()
@@ -59,6 +59,8 @@ func _play(p, at: float, wrong_every := 0, sight := true, arrest_wait := 1.5, ar
 					rounds += 1
 			"sighting":
 				p.resolve_sighting(sight)
+			"action":
+				p.resolve_action(sight)
 			"arrest":
 				p.arrest_tick(arrest_wait)
 				var misses := 0
@@ -89,7 +91,17 @@ func test_runs_are_well_formed() -> void:
 	for cid in _cases():
 		var p = Pursuit.new(data, "case", cid)
 		var route: Array = data.cases[cid]["route"]
-		check(p.legs.size() == route.size() - 1, "%s: one round per leg" % cid)
+		var n := int(data.cases[cid]["number"])
+		check(p.legs.size() == 7 + int((n - 1) * 0.6), "%s: %d rounds" % [cid, p.legs.size()])
+		var cities: Array = [p.legs[0]["from"]] + p.legs.map(func(l): return l["to"])
+		check(cities[0] == route[0] and cities[-1] == route[-1], "%s: starts and ends in the case's cities" % cid)
+		check(route.filter(func(c): return c in cities) == route, "%s: the case's cities in order" % cid)
+		var uniq := {}
+		for c in cities:
+			uniq[c] = true
+		check(uniq.size() == cities.size(), "%s: no city twice" % cid)
+		var beats := {"sighting": 0, "action": 0}
+		var types := {"camera": 0, "wiretap": 0}
 		var sightings := 0
 		for i in range(p.legs.size()):
 			var lg: Dictionary = p.legs[i]
@@ -99,14 +111,22 @@ func test_runs_are_well_formed() -> void:
 			for o in opts:
 				ccs[str(data.cities[o]["country_code"])] = true
 			check(ccs.size() == 4, "%s leg %d: four different countries (%s)" % [cid, i, opts])
-			var types: Array = (lg["cards"] as Array).map(func(c): return c["type"])
-			check(types == ["photo", "info", "flag", "landmark"], "%s leg %d: card order %s" % [cid, i, types])
-			var info: Dictionary = lg["cards"][1]
-			check(data.facts["values"][info["cat"]].has(info["value"]), "%s leg %d: info card has a label" % [cid, i])
-			if lg["sighting"]:
-				sightings += 1
-		check(sightings == 2, "%s: two sightings (%d)" % [cid, sightings])
-		check(not p.legs[-1]["sighting"], "%s: no sighting on the last leg" % cid)
+			var ctypes: Array = (lg["cards"] as Array).map(func(c): return c["type"])
+			types[lg["type"]] += 1
+			if lg["type"] == "camera":
+				var want := ["photo", "info", "sea" if lg["twist"] == "sea" else "flag", "landmark"]
+				check(ctypes == want, "%s leg %d: card order %s" % [cid, i, ctypes])
+				var info: Dictionary = lg["cards"][1]
+				check(data.facts["values"][info["cat"]].has(info["value"]), "%s leg %d: info card has a label" % [cid, i])
+			else:
+				check(ctypes == ["message", "none", "none", "flag"], "%s leg %d: message card order %s" % [cid, i, ctypes])
+				check((lg["cards"][0]["lines"] as Array).size() == 3, "%s leg %d: three intercepted lines" % [cid, i])
+			check(lg["twist"] == "" or n >= 4, "%s leg %d: no twists in the first cases" % [cid, i])
+			if lg["beat"] != "":
+				beats[lg["beat"]] += 1
+		check(beats["sighting"] == 2 and beats["action"] == 1, "%s: two sightings and one action chase (%s)" % [cid, beats])
+		check(p.legs[-1]["beat"] == "", "%s: nothing between the last city and the arrest" % cid)
+		check(types["wiretap"] >= 2 and types["camera"] > types["wiretap"], "%s: a mix of camera and message rounds (%s)" % [cid, types])
 		# Line-up: everything known -> exactly the culprit.
 		check(p.lineup.size() == 6 and p.culprit in p.lineup, "%s: six in the line-up incl. the culprit" % cid)
 		var all_match: Array = p.lineup.filter(func(s): return p._matches(s, p.features))
@@ -126,7 +146,7 @@ func test_plan_is_deterministic() -> void:
 	var d3 = Pursuit.new(data, "daily", "", 20261208)
 	check(str(d1.legs) == str(d2.legs), "daily: same date, same case")
 	check(str(d1.legs) != str(d3.legs), "daily: another date, another case")
-	check(d1.legs.size() == 6, "daily: six cities to chase through")
+	check(d1.legs.size() == 11, "daily: eleven cities to chase through")
 
 
 func test_fast_player_wins_everything() -> void:
@@ -197,9 +217,11 @@ func test_escape_and_arrest_rules() -> void:
 	check(p.status == "lost" and p.d >= 100.0, "doing nothing lets the thief escape")
 	var q = Pursuit.new(data, "case", "case_02")
 	_play(q, 6.0, 0, true, 1.0, 0, q.legs.size() - 1)
-	while q.status in ["playing", "sighting"]:
+	while q.status in ["playing", "sighting", "action"]:
 		if q.status == "sighting":
 			q.resolve_sighting(true)
+		elif q.status == "action":
+			q.resolve_action(true)
 		else:
 			q.answer(q.current()["to"])
 	check(q.status == "arrest", "the last right answer leads to the arrest (%s)" % q.status)
@@ -210,17 +232,55 @@ func test_escape_and_arrest_rules() -> void:
 	check(q.status == "lost", "running out of time at the arrest loses the case")
 
 
-func test_catching_up_early() -> void:
-	var early := 0
+## Catching up never shortens the case (playing well means more game, not less): the
+## thief bolts, you keep a bonus and a better look at them.
+func test_catching_up_pays_but_does_not_end_the_case() -> void:
+	var corners := 0
 	for cid in _cases():
 		var p = Pursuit.new(data, "case", cid)
 		_play(p, 0.8)
-		if p.caught_early:
-			early += 1
-			check(p.known == p.features.size(), "%s: caught early, every feature in sight" % cid)
 		check(p.status == "won", "%s: a lightning player wins" % cid)
-	print("  lightning bot caught the thief early in %d cases" % early)
-	check(early >= 8, "answering instantly catches the thief before the end in long cases")
+		check(p.leg == p.legs.size(), "%s: and still plays every city (%d of %d)" % [cid, p.leg, p.legs.size()])
+		corners += p.corners
+		var slow = Pursuit.new(data, "case", cid)
+		_play(slow, 5.0)
+		if slow.status == "won":
+			check(p.score > slow.score, "%s: faster scores more (%d vs %d)" % [cid, p.score, slow.score])
+	print("  lightning bot caught up %d times over the campaign" % corners)
+	check(corners >= 15, "a lightning player catches up again and again")
+
+
+func test_action_chase_counts() -> void:
+	var a = Pursuit.new(data, "case", "case_06")
+	var b = Pursuit.new(data, "case", "case_06")
+	for p in [a, b]:
+		while p.status == "playing" or p.status == "sighting":
+			if p.status == "sighting":
+				p.resolve_sighting(true)
+			else:
+				p.tick(3.0)
+				p.answer(p.current()["to"])
+		check(p.status == "action", "the action chase comes mid-case (%s)" % p.status)
+	var d0: float = a.d
+	var known0: int = a.known
+	var s0: int = a.score
+	a.resolve_action(true)
+	b.resolve_action(false)
+	check(is_equal_approx(a.d, maxf(0.0, d0 - 25.0)) and a.score == s0 + 400 and a.known == mini(known0 + 1, a.features.size()), "winning the action chase: closer, points, a feature")
+	check(is_equal_approx(b.d, minf(95.0, d0 + 10.0)) and b.status == "playing", "losing it: further away, but the case goes on")
+
+
+func test_case_length() -> void:
+	# Seconds of play for a player answering at 5 s (plus flights, set pieces, the arrest).
+	var times := []
+	for cid in _cases():
+		var p = Pursuit.new(data, "case", cid)
+		var secs := 3.0
+		_play(p, 5.0)
+		secs += p.legs.size() * (5.0 + 1.3) + 2 * 5.0 + 32.0 + 8.0
+		times.append(int(secs))
+	print("  case length at 5 s per answer: %s seconds" % [times])
+	check(times[0] >= 90 and times[-1] <= 240, "cases last about 1.5 to 4 minutes (%d..%d s)" % [times[0], times[-1]])
 
 
 func test_daily_is_fair() -> void:

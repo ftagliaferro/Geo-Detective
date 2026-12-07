@@ -3,20 +3,21 @@
 > An original geography chase game for phones and the web: the thief flees from city to city and you follow them in real time — read the clues fast, pick where they went, catch up and arrest them. Plus a *Fugitive* mode where you are the thief.
 > Built with **Godot 4** for **PC, Android, iOS and Web**. Free with ads, one-time purchase to remove them.
 
-**Status:** 🟡 Alpha. New core: **"Persecución"** ([ADR-0017](docs/decisions/0017-pursuit-core.md)) — short real-time cases (about 1–2 minutes), 15-case campaign, daily case, endless mode and a collection. Fugitive mode: 5 escapes.
+**Status:** 🟡 Alpha. New core: **"Persecución"** ([ADR-0017](docs/decisions/0017-pursuit-core.md), [ADR-0018](docs/decisions/0018-pursuit-rhythm.md)) — real-time cases of about 2–3 minutes with sightings, an action chase and an arrest; 15-case campaign, daily case, endless mode and a collection. Fugitive mode: 5 escapes.
 
 ## Screenshots
 | | |
 |---|---|
 | ![Home](docs/screenshots/pursuit_home.png) | ![A round](docs/screenshots/pursuit_round.png) |
 | ![Sighting](docs/screenshots/pursuit_sighting.png) | ![Arrest](docs/screenshots/pursuit_arrest.png) |
+| ![Intercepted message](docs/screenshots/pursuit_message.png) | ![Action chase](docs/screenshots/pursuit_action.png) |
 | ![Results](docs/screenshots/pursuit_results.png) | ![All 15 cases](docs/screenshots/pursuit_cases.png) |
 
 **On a phone** (portrait, one thumb):
 
-| | | | |
-|---|---|---|---|
-| ![Home on phone](docs/screenshots/phone_pursuit_home.png) | ![A round on phone](docs/screenshots/phone_pursuit_round.png) | ![Arrest on phone](docs/screenshots/phone_pursuit_arrest.png) | ![Results on phone](docs/screenshots/phone_pursuit_results.png) |
+| | | | | | |
+|---|---|---|---|---|---|
+| ![Home on phone](docs/screenshots/phone_pursuit_home.png) | ![A round on phone](docs/screenshots/phone_pursuit_round.png) | ![Message on phone](docs/screenshots/phone_pursuit_message.png) | ![Action chase on phone](docs/screenshots/phone_pursuit_action.png) | ![Arrest on phone](docs/screenshots/phone_pursuit_arrest.png) | ![Results on phone](docs/screenshots/phone_pursuit_results.png) |
 
 *Rendered automatically by `game/tests/pursuit_tour.gd` (xvfb + OpenGL).*
 
@@ -27,7 +28,10 @@ A portfolio project documented end to end: design, technical decisions, developm
 - **Real-time pursuit:** a road at the top shows you and the thief; while you look at the clues they pull away. The faster you answer, the bigger the jump towards them. Catch up completely and you go straight to the arrest.
 - **Clues you read at a glance:** the destination's street photo starts pixelated and sharpens, then a word (language, currency or continent), the **flag** and the landmark appear. Four destinations at your thumb.
 - **Combos and stars:** answers in a row multiply your points (up to ×3); three stars take speed.
-- **Who is it:** a witness gives one visible trait, two sightings (tap the thief in the windows) give more; the arrest is a six-face line-up against the clock.
+- **Two kinds of rounds:** the street camera and **intercepted messages** (three clues, hardest first); gang twists such as sea legs with no flag or jammed messages.
+- **Set pieces on the way:** two sightings and an **action chase** mid-case — rooftops, car or boat, by city. Catch up with the thief and they bolt: bonus points and a better look.
+- **Who is it:** a witness gives one visible trait, sightings, action chases and catch-ups give more; the arrest is a six-face line-up against the clock.
+- PC keyboard: 1–4 pick a destination, Esc pauses.
 - **Campaign:** 15 cases across 5 gangs, unlocked in order, best score and stars per case; the first three teach the game.
 - **Daily case** (the same for everyone, keep your streak) and **endless chase** (the thief speeds up every city: how far can you go?).
 - **Collection:** a postcard (street photo) for each city you reach and a card for each thief you arrest.
