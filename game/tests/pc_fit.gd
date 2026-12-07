@@ -195,127 +195,61 @@ func _overlay_check(label: String) -> void:
 	await _fits(label)
 
 
+func _pursuit_ready(max_frames := 900) -> Node:
+	for i in range(max_frames):
+		await process_frame
+		var ps = main.find_child("PursuitScreen", true, false)
+		if ps and not ps.is_queued_for_deletion() and not ps.debug_busy():
+			return ps
+	return null
+
+
 func _run() -> void:
 	await _frames(3)
 	main.progress.path = "user://pc_fit_progress.json"
 	var all := {}
 	for i in range(1, 16):
 		all["case_%02d" % i] = 3
-	main.progress.stars = {}
-	main.progress.flags = {"tutorial_detective_done": true, "tutorial_fugitive_done": true}
-	for t in ["gear", "lead", "split", "combo", "jam", "sea", "forged", "double", "cold"]:
-		main.progress.flags["tip_" + t] = true
+	main.progress.pstars = {}
+	main.progress.postcards = []
+	main.progress.gallery = []
+	main.progress.flags = {"tutorial_fugitive_done": true}
 	main.show_menu()
-	await _fits("menu (new player)")
-	main.progress.stars = all
-	main.show_menu()
-	await _fits("menu")
-	main.show_cases()
-	await _fits("cases")
-	main.show_howto()
-	await _fits("how to play")
-	main.show_escapes()
-	await _fits("escapes")
+	await _fits("home (new player)")
+	main.progress.flags["pursuit_tutorial_done"] = true
+	main.progress.pstars = all
+	main.progress.pbest = {"case_01": 3200, "case_15": 6100}
+	main.progress.postcards = main._photo_cities()
+	main.progress.gallery = main.data.suspects.keys()
 	for lang in ["en", "es"]:
 		main.loc.lang = lang
-		for i in range(1, 16):
-			var cid := "case_%02d" % i
-			main.current_case = cid
-			main._start_case()
-			await _frames(4)
-			if i == 1 and lang == "en":
-				await _overlay_check("story intro overlay")
-			await _clear_overlays()
-			for g in Gadgets.ids():
-				if main.loadout.size() < Gadgets.slots(all.size() * 3) and not g in main.loadout:
-					main._toggle_gear(g)
-			await _fits("%s briefing [%s]" % [cid, lang])
+		main.show_menu()
+		await _fits("home [%s]" % lang)
+		main.show_cases()
+		await _fits("cases [%s]" % lang)
+		main.show_howto()
+		await _fits("how to play [%s]" % lang)
+		main.show_collection()
+		await _fits("collection, everything collected [%s]" % lang)
+		# A round with every clue out, in a short and a long case
+		for cid in ["case_01", "case_15"]:
+			main.start_pursuit("case", cid)
+			var ps = await _pursuit_ready()
+			check(ps != null, "%s: the chase starts" % cid)
+			if ps == null:
+				continue
+			ps.run.t = 9.0
+			ps._update_cards()
+			await _fits("%s round, all clues [%s]" % [cid, lang])
+			ps._pause()
+			await _fits("%s pause menu [%s]" % [cid, lang])
+		main.start_pursuit("endless")
+		var pe = await _pursuit_ready()
+		if pe:
+			pe.run.t = 9.0
+			pe._update_cards()
+			await _fits("endless round [%s]" % lang)
 	main.loc.lang = "es"
-	# City screens: first stop, after visiting everything, deep in a long case.
-	for cid in ["case_01", "case_05", "case_10", "case_15"]:
-		await _case(cid, ["interpol", "lens", "detector"])
-		await _fits("%s city start" % cid)
-		main._investigate("wiretap")
-		await _overlay_check("%s wiretap overlay" % cid)
-		await _clear_overlays()
-		main._investigate("cctv")
-		await _overlay_check("%s cctv overlay" % cid)
-		await _clear_overlays()
-		main._investigate("contact")
-		await _overlay_check("%s contact overlay" % cid)
-		await _clear_overlays()
-		main._investigate("money")
-		await _overlay_check("%s money overlay" % cid)
-		await _clear_overlays()
-		main._pending_tip = ""
-		await _fits("%s city all visited" % cid)
-		main.show_travel()
-		await _fits("%s travel" % cid)
-		var last: int = main.state.route().size() - 2
-		await _go_to(mini(last, 6))
-		main.state.message = {"type": "close", "index": 0}
-		main.last_flight = {"hit": true, "city": main.state.current, "km_off": 12.0}
-		main.city_note = "The detector marked a forged clue: Café."
-		main.show_city()
-		await _fits("%s city deep (all strips)" % cid)
-		await _visit_all()
-		main.state.message = {"type": "close", "index": 0}
-		main.last_flight = {"hit": true, "city": main.state.current, "km_off": 12.0}
-		main.show_city()
-		await _fits("%s city deep, all visited" % cid)
-		main.show_travel()
-		await _fits("%s travel deep" % cid)
-		main.show_notebook()
-		await _fits("%s notebook deep" % cid)
-		await _go_to(main.state.route().size() - 1)
-		await _visit_all()
-		await _fits("%s final city" % cid)
-		main.show_notebook()
-		await _fits("%s notebook final" % cid)
-		main.show_board()
-		await _fits("%s board" % cid)
-		if main.state.objective != "recover":
-			main.state.issue_warrant(main.state.culprit())
-			main.show_chase()
-			await _fits("%s chase" % cid)
-			main.state.status = "won"
-			main.state.chase_caught = true
-			main.outro_played = true
-			main.show_results()
-			await _fits("%s results" % cid)
-	# Events and reactions
-	await _case("case_05", [])
-	var st = main.state
-	var c: Dictionary = main.data.cities[st.route()[1]]
-	st.travel_to_pin(c["lat"], c["lon"])
-	_settle_events()
-	main.show_city()
-	for card in ["witness", "storm", "informant", "colleague"]:
-		st.pending_event = {"deck": "events", "card": st._card("events", card), "stop": st.stop}
-		main._run_event()
-		await _overlay_check("event %s" % card)
-		await _clear_overlays()
-	st.pending_event = {"deck": "reactions", "card": st._card("reactions", "thugs"), "stop": st.stop}
-	main._run_event()
-	await _overlay_check("reaction")
-	await _clear_overlays()
-	# Split, recover, rescue
-	await _case("case_07", [])
-	await _go_to(2)
-	await _fits("split city")
-	main.show_travel()
-	await _fits("split travel")
-	for cid in ["case_04", "case_08", "case_10"]:
-		await _case(cid, [])
-		await _go_to(main.data.cases[cid]["route"].size() - 1)
-		await _fits("%s raid map" % cid)
-		main.show_board()
-		await _fits("%s hideout board" % cid)
-	await _case("case_11", [])
-	await _go_to(main.data.cases["case_11"]["route"].size() - 1)
-	main.state.issue_warrant(main.state.culprit())
-	main.show_chase()
-	await _fits("rescue chase")
 	# Fugitive mode
 	for eid in main.data.escapes.keys():
 		main.current_escape = eid
@@ -330,7 +264,7 @@ func _run() -> void:
 	main.show_menu()
 	scales.sort_custom(func(a, b): return a[0] < b[0])
 	print("Smallest scales:")
-	for e in scales.slice(0, 25):
+	for e in scales.slice(0, 12):
 		print("  %3d%%  %s" % [int(e[0] * 100), e[1]])
 	print("PC fit (1280x720): %d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)

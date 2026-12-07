@@ -65,5 +65,32 @@ func _draw() -> void:
 			draw_arc(c, s * 0.38, 0, TAU, 32, color, w)
 			draw_line(c, c + Vector2(0, -s * 0.24), color, w)
 			draw_line(c, c + Vector2(s * 0.18, 0), color, w)
+		"star":
+			var pts := PackedVector2Array()
+			for i in range(10):
+				var ang := -PI / 2 + i * PI / 5
+				var rr := s * (0.42 if i % 2 == 0 else 0.18)
+				pts.append(c + Vector2(cos(ang), sin(ang)) * rr)
+			draw_colored_polygon(pts, color)
+		"pause":
+			draw_rect(Rect2(c + Vector2(-s * 0.22, -s * 0.3), Vector2(s * 0.15, s * 0.6)), color)
+			draw_rect(Rect2(c + Vector2(s * 0.07, -s * 0.3), Vector2(s * 0.15, s * 0.6)), color)
+		"plane":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.42, 0), c + Vector2(-s * 0.3, -s * 0.08), c + Vector2(-s * 0.3, s * 0.08)]), color)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.05, 0), c + Vector2(-s * 0.15, -s * 0.38), c + Vector2(-s * 0.05, 0), c + Vector2(-s * 0.15, s * 0.38)]), color)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.24, 0), c + Vector2(-s * 0.38, -s * 0.16), c + Vector2(-s * 0.3, 0), c + Vector2(-s * 0.38, s * 0.16)]), color)
+		"flame":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.42), c + Vector2(s * 0.26, -s * 0.02), c + Vector2(s * 0.22, s * 0.3), c + Vector2(0, s * 0.42), c + Vector2(-s * 0.22, s * 0.3), c + Vector2(-s * 0.26, -s * 0.02)]), color)
+			draw_circle(c + Vector2(0, s * 0.18), s * 0.14, Color(1, 1, 1, 0.55))
+		"infinity":
+			draw_arc(c + Vector2(-s * 0.18, 0), s * 0.18, 0, TAU, 24, color, w)
+			draw_arc(c + Vector2(s * 0.18, 0), s * 0.18, 0, TAU, 24, color, w)
+		"calendar":
+			draw_rect(Rect2(c + Vector2(-s * 0.36, -s * 0.3), Vector2(s * 0.72, s * 0.66)), color, false, w)
+			draw_rect(Rect2(c + Vector2(-s * 0.36, -s * 0.3), Vector2(s * 0.72, s * 0.18)), color)
+			draw_rect(Rect2(c + Vector2(-s * 0.08, s * 0.02), Vector2(s * 0.18, s * 0.16)), color)
+		"cards":   # collection
+			draw_rect(Rect2(c + Vector2(-s * 0.36, -s * 0.24), Vector2(s * 0.46, s * 0.6)), color, false, w)
+			draw_rect(Rect2(c + Vector2(-s * 0.1, -s * 0.38), Vector2(s * 0.46, s * 0.6)), color)
 		_:
 			draw_circle(c, s * 0.3, color)

@@ -276,28 +276,22 @@ func _check_fits(label: String) -> void:
 ## a tap on the same button presses it. Simulates the browser's touch + emulated mouse.
 func _touch_check() -> void:
 	var label := "touch (finger id %d)" % touch_index
-	main.current_case = "case_02"   # no guide: nothing floats over the page
-	main._start_case()
-	await _settle(label + " story")
-	main._accept_case()
-	await _wait_screen(label, ["city"])
+	main.show_cases()   # a long page of case cards (buttons) on phones
 	await _frames(6)
-	if main.coach.visible and main.coach._ok.visible:
-		main.coach._ok.pressed.emit()   # a first-time tip: the player taps "Got it"
-		await _frames(3)
 	var sc: ScrollContainer = main.body.find_child("PageScroll", true, false)
-	check(sc != null, "%s: city page scrolls on phones" % label)
+	check(sc != null, "%s: the case list scrolls on phones" % label)
 	if sc == null:
 		return
-	var btn := main._find("Investigate_money") as Button
-	check(btn != null, "%s: investigate button found" % label)
-	if btn == null:
+	var cards: Array = sc.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not b.disabled and b.size.y > 80)
+	check(cards.size() >= 2, "%s: playable case cards found" % label)
+	if cards.is_empty():
 		return
-	# Put the button in the upper part of the screen, with room left to scroll down.
+	var btn: Button = cards[-1]
+	# Put the card in the upper part of the screen, with room left to scroll down.
 	sc.scroll_vertical = maxi(0, sc.scroll_vertical + int(btn.get_global_rect().position.y - sc.get_global_rect().position.y) - 40)
 	await _frames(3)
 	var p: Vector2 = btn.get_global_rect().get_center()
-	check(sc.get_global_rect().has_point(p), "%s: button on screen at %s" % [label, p])
+	check(sc.get_global_rect().has_point(p), "%s: card on screen at %s" % [label, p])
 	var before := sc.scroll_vertical
 	_touch(p, true)
 	for k in range(1, 9):
@@ -307,20 +301,19 @@ func _touch_check() -> void:
 	_touch(p + Vector2(0, 96), false)
 	await _frames(4)
 	check(sc.scroll_vertical < before - 40, "%s: drag scrolled the page (%d -> %d)" % [label, before, sc.scroll_vertical])
-	check(not main.overlay.visible and not main.busy, "%s: drag did not press the button" % label)
+	check(main.screen == "cases", "%s: drag did not press the card" % label)
 	await _frames(30)   # let any fling settle
-	var b2 := main._find("Investigate_money") as Button
-	sc.scroll_vertical = maxi(0, sc.scroll_vertical + int(b2.get_global_rect().position.y - sc.get_global_rect().position.y) - 40)
+	sc.scroll_vertical = maxi(0, sc.scroll_vertical + int(btn.get_global_rect().position.y - sc.get_global_rect().position.y) - 40)
 	await _frames(3)
-	var q: Vector2 = b2.get_global_rect().get_center()
-	check(sc.get_global_rect().has_point(q), "%s: button on screen for the tap at %s" % [label, q])
+	var q: Vector2 = btn.get_global_rect().get_center()
+	check(sc.get_global_rect().has_point(q), "%s: card on screen for the tap at %s" % [label, q])
 	_touch(q, true)
 	await process_frame
 	_touch(q, false)
 	await _frames(3)
-	check(main.overlay.visible, "%s: a tap presses the button" % label)
-	await _settle("touch tap")
-	check(main.state.visited.has("money"), "%s: tap investigated" % label)
+	check(main.screen == "pursuit", "%s: a tap opens the case (%s)" % [label, main.screen])
+	main.show_menu()
+	await _frames(3)
 
 
 func _push(ev: InputEvent) -> void:
@@ -699,21 +692,13 @@ func _run() -> void:
 	await _scan("menu")
 	main.show_howto()
 	await _scan("howto")
-	var cases: Array = main.data.cases.keys()
-	cases.sort()
-	for cid in cases:
-		seed(hash(cid))
-		await _play_case(cid)
-		if main.data.cases[cid].get("objective") == "split":
-			seed(hash(cid) + 1)
-			await _play_case(cid, true)
+	# The detective game is the pursuit (ADR-0017): tests/pursuit_flows.gd plays it.
+	main.progress.pstars = {"case_01": 3, "case_02": 2, "case_03": 1, "case_04": 1}
 	var escapes: Array = main.data.escapes.keys()
 	escapes.sort()
 	for eid in escapes:
 		seed(hash(eid))
 		await _play_escape(eid)
-	await _wrong_chip_recovers()
-	await _tips_and_story()
 	if phone_size != Vector2i.ZERO:
 		for id in [0, 1837465291]:   # Android-style, then iOS-style finger id
 			touch_index = id

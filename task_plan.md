@@ -21,6 +21,8 @@ Ship v1.1: 15 cases, ES/EN, PC + Android + Web (itch.io), then iOS; ads + remove
 - [x] Phone layout (ADR-0013), iPhone scrolling fix, guided tutorial (ADR-0014)
 - [x] Depth update (ADR-0015): city maps, choose what to investigate, surprise events, thief reactions, gang tricks, gear, recover/rescue/split objectives, combined clues, story
 - [x] PC: every screen fits the window without scrolling (ADR-0016)
+- [x] New core "Persecución" (ADR-0017): real-time chase, clue cards, combos, line-up arrest, daily case, endless, collection
+- [ ] Fugitive mode on the pursuit engine; then remove the old detective code
 - [ ] Later (not in ADR-0015): points 8 and 10 of the "monotony" review
 
 ## Open questions

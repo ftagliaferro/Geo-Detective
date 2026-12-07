@@ -2,6 +2,8 @@
 ## visible traits (glasses, scar, red scarf, tattoo) are drawn so the art supports deduction.
 extends Control
 
+const Looks = preload("res://core/looks.gd")
+
 const SKIN := [Color("f1d3b3"), Color("e0b48c"), Color("c68e63"), Color("8d5a3b"), Color("5c3a24")]
 const HAIR := [Color("1d1a17"), Color("4a3123"), Color("8a5a2b"), Color("c9a16b"), Color("9a9a9a"), Color("6b1f1a")]
 const COAT := [Color("1f2f4d"), Color("4d9078"), Color("f78154"), Color("5fa8d3"), Color("3a3f4b"), Color("b5838d")]
@@ -29,13 +31,14 @@ func _draw() -> void:
 		var y := h * i / 6.0
 		draw_line(Vector2(0, y), Vector2(w, y), Color(0.11, 0.14, 0.2, 0.07), 1.0)
 	var traits: Dictionary = suspect.get("traits", {})
-	# Story characters can fix their look (story.json "looks"); suspects vary by id.
-	var look: Dictionary = suspect.get("look", {})
-	var skin: Color = SKIN[int(look["skin"])] if look.has("skin") else _pick(SKIN, 1)
-	var hair: Color = HAIR[int(look["hair"])] if look.has("hair") else _pick(HAIR, 2)
-	var coat: Color = COAT[int(look["coat"])] if look.has("coat") else _pick(COAT, 3)
-	var hair_style: int = int(look["hair_style"]) if look.has("hair_style") else abs(hash(str(suspect.get("id", "")) + "4")) % 4
-	var hat: bool = bool(look["hat"]) if look.has("hat") else abs(hash(str(suspect.get("id", "")) + "5")) % 3 == 0
+	# Same numbers the game uses to describe them (core/looks.gd): story characters can fix
+	# their look (story.json "looks"); suspects vary by id.
+	var lk := Looks.look(suspect)
+	var skin: Color = SKIN[lk["skin"]]
+	var hair: Color = HAIR[lk["hair"]]
+	var coat: Color = COAT[lk["coat"]]
+	var hair_style: int = lk["hair_style"]
+	var hat: bool = lk["hat"]
 	var cx := w * 0.5
 	var head_r := w * 0.2
 	var head_c := Vector2(cx, h * 0.42)
@@ -81,8 +84,11 @@ func _draw() -> void:
 	if traits.get("mark") == "scar":
 		draw_line(Vector2(head_c.x + head_r * 0.25, eye_y - head_r * 0.45), Vector2(head_c.x + head_r * 0.6, eye_y - head_r * 0.05), Color("a0322a"), 2.0)
 	if traits.get("mark") == "gold_ring":
-		draw_circle(Vector2(cx + w * 0.3, h * 0.92), max(3.0, w * 0.045), Color("d4a017"))
-		draw_circle(Vector2(cx + w * 0.3, h * 0.92), max(1.5, w * 0.022), coat)
+		# A hand raised to the chest wearing a big gold ring (easy to spot in a line-up).
+		var hand := Vector2(cx + w * 0.22, h * 0.86)
+		draw_circle(hand, w * 0.075, skin)
+		draw_arc(hand + Vector2(0, -w * 0.035), w * 0.05, 0, TAU, 20, Color("e0a812"), maxf(2.5, w * 0.03))
+		draw_circle(hand + Vector2(0, -w * 0.085), maxf(2.0, w * 0.022), Color("ffe27a"))
 
 	if crossed:
 		draw_line(Vector2(4, 4), Vector2(w - 4, h - 4), Color("b3261e"), 4.0)

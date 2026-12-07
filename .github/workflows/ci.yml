@@ -57,6 +57,12 @@ jobs:
       - name: Game logic tests
         run: ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --script res://tests/run_tests.gd
 
+      - name: Pursuit logic (rules, fairness, difficulty curve with bots; ADR-0017)
+        run: |
+          timeout 600 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --script res://tests/pursuit_tests.gd 2>&1 | tee pursuit.log
+          grep -q "Pursuit: .* 0 failed" pursuit.log
+          ! grep -E "SCRIPT ERROR|Parse Error|FAIL:" pursuit.log
+
       - name: City map layout (every city, both languages, desktop and phone sizes)
         run: |
           timeout 600 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --script res://tests/city_map_check.gd 2>&1 | tee maps.log
@@ -70,6 +76,14 @@ jobs:
           timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --path game --rendering-driver opengl3 --script res://tests/pc_fit.gd 2>&1 | tee pcfit.log
           grep -q "PC fit (1280x720): .* 0 failed" pcfit.log
           ! grep -E "SCRIPT ERROR|Parse Error|FAIL:" pcfit.log
+
+      - name: Pursuit through the UI (every case, daily, endless, pause; PC, phone, landscape; real rendering)
+        run: |
+          for m in "" "-- --phone" "-- --landscape"; do
+            timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --path game --rendering-driver opengl3 --script res://tests/pursuit_flows.gd $m 2>&1 | tee pflows.log
+            grep -q "Pursuit flows.*: .* 0 failed" pflows.log
+            if grep -E "SCRIPT ERROR|Parse Error|FAIL:" pflows.log; then exit 1; fi
+          done
 
       - name: UI smoke test (every screen, both modes)
         run: |
@@ -87,7 +101,7 @@ jobs:
       - name: Tutorial test (a newcomer following only the guide wins; desktop, phone, landscape)
         run: |
           for m in "" "-- --phone" "-- --landscape"; do
-            timeout 900 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --script res://tests/tutorial_flow.gd $m 2>&1 | tee tut.log
+            timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --path game --rendering-driver opengl3 --script res://tests/tutorial_flow.gd $m 2>&1 | tee tut.log
             grep -q "Tutorial.*, 0 failed" tut.log
             if grep -E "SCRIPT ERROR|Parse Error|FAIL:" tut.log; then exit 1; fi
           done

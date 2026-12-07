@@ -1783,6 +1783,374 @@
     "notebook_earlier": {
       "es": "Ciudades anteriores: {route}",
       "en": "Earlier cities: {route}"
+    },
+    "p_where": {
+      "es": "¿A dónde huyó?",
+      "en": "Where did they go?"
+    },
+    "p_from": {
+      "es": "Desde {city}",
+      "en": "From {city}"
+    },
+    "p_city_n": {
+      "es": "Ciudad {n} de {total}",
+      "en": "City {n} of {total}"
+    },
+    "p_endless_n": {
+      "es": "Ciudad {n}",
+      "en": "City {n}"
+    },
+    "p_card_photo": {
+      "es": "Cámara",
+      "en": "Camera"
+    },
+    "p_card_language": {
+      "es": "Idioma",
+      "en": "Language"
+    },
+    "p_card_currency": {
+      "es": "Moneda",
+      "en": "Currency"
+    },
+    "p_card_continent": {
+      "es": "Continente",
+      "en": "Continent"
+    },
+    "p_card_flag": {
+      "es": "Bandera",
+      "en": "Flag"
+    },
+    "p_card_landmark": {
+      "es": "Monumento",
+      "en": "Landmark"
+    },
+    "p_perfect": {
+      "es": "¡PERFECTO!",
+      "en": "PERFECT!"
+    },
+    "p_combo": {
+      "es": "x{n}",
+      "en": "x{n}"
+    },
+    "p_wrong": {
+      "es": "¡Pista falsa!",
+      "en": "Wrong trail!"
+    },
+    "p_escaping": {
+      "es": "¡Se escapa!",
+      "en": "Getting away!"
+    },
+    "p_close": {
+      "es": "¡Lo tenés cerca!",
+      "en": "Almost there!"
+    },
+    "p_suspect": {
+      "es": "Sospechoso:",
+      "en": "Suspect:"
+    },
+    "p_witness": {
+      "es": "Un testigo lo vio: {f}",
+      "en": "A witness saw them: {f}"
+    },
+    "p_sight_title": {
+      "es": "¡Avistamiento!",
+      "en": "Sighting!"
+    },
+    "p_sight_hint": {
+      "es": "El ladrón se asoma en {city}. Tocalo 3 veces antes de que escape.",
+      "en": "The thief peeks out in {city}. Tap them 3 times before they slip away."
+    },
+    "p_sight_won": {
+      "es": "¡Lo viste! {f}",
+      "en": "Spotted! {f}"
+    },
+    "p_sight_lost": {
+      "es": "Se perdió entre la gente.",
+      "en": "They slipped into the crowd."
+    },
+    "p_arrest_title": {
+      "es": "¡ATRAPALO!",
+      "en": "CATCH THEM!"
+    },
+    "p_arrest_hint": {
+      "es": "¿Cuál es? Tocá al que tiene todo lo que sabés.",
+      "en": "Which one? Tap the one with everything you know."
+    },
+    "p_caught_early": {
+      "es": "¡Lo alcanzaste! +{n}",
+      "en": "You caught up! +{n}"
+    },
+    "p_endless_caught": {
+      "es": "¡Casi lo tenés! Se zafó… +{n}",
+      "en": "So close! They slipped away… +{n}"
+    },
+    "p_pause": {
+      "es": "Pausa",
+      "en": "Paused"
+    },
+    "p_resume": {
+      "es": "Seguir",
+      "en": "Resume"
+    },
+    "p_restart": {
+      "es": "Empezar de nuevo",
+      "en": "Restart"
+    },
+    "p_quit": {
+      "es": "Salir",
+      "en": "Quit"
+    },
+    "p_go": {
+      "es": "¡YA!",
+      "en": "GO!"
+    },
+    "p_daily_title": {
+      "es": "Caso del día",
+      "en": "Daily case"
+    },
+    "p_endless_title": {
+      "es": "Persecución sin fin",
+      "en": "Endless chase"
+    },
+    "p_endless_intro": {
+      "es": "El ladrón no para. ¿Hasta dónde lo seguís?",
+      "en": "The thief never stops. How far can you follow?"
+    },
+    "feat_mark_glasses": {
+      "es": "Anteojos",
+      "en": "Glasses"
+    },
+    "feat_mark_scar": {
+      "es": "Cicatriz",
+      "en": "Scar"
+    },
+    "feat_mark_red_scarf": {
+      "es": "Bufanda roja",
+      "en": "Red scarf"
+    },
+    "feat_mark_tattoo": {
+      "es": "Tatuaje en el cuello",
+      "en": "Neck tattoo"
+    },
+    "feat_mark_gold_ring": {
+      "es": "Anillo de oro",
+      "en": "Gold ring"
+    },
+    "feat_hat": {
+      "es": "Sombrero",
+      "en": "Hat"
+    },
+    "feat_bald": {
+      "es": "Pelado",
+      "en": "Bald"
+    },
+    "feat_long_hair": {
+      "es": "Pelo largo",
+      "en": "Long hair"
+    },
+    "feat_hair_3": {
+      "es": "Pelo rubio",
+      "en": "Blonde hair"
+    },
+    "feat_hair_4": {
+      "es": "Pelo canoso",
+      "en": "Grey hair"
+    },
+    "feat_hair_5": {
+      "es": "Pelo colorado",
+      "en": "Red hair"
+    },
+    "feat_coat_1": {
+      "es": "Saco verde",
+      "en": "Green coat"
+    },
+    "feat_coat_2": {
+      "es": "Saco naranja",
+      "en": "Orange coat"
+    },
+    "feat_coat_3": {
+      "es": "Saco celeste",
+      "en": "Light-blue coat"
+    },
+    "feat_coat_5": {
+      "es": "Saco rosa",
+      "en": "Pink coat"
+    },
+    "r_caught": {
+      "es": "¡ATRAPADO!",
+      "en": "CAUGHT!"
+    },
+    "r_escaped": {
+      "es": "SE ESCAPÓ",
+      "en": "GOT AWAY"
+    },
+    "r_score": {
+      "es": "Puntos",
+      "en": "Score"
+    },
+    "r_best": {
+      "es": "Récord: {n}",
+      "en": "Best: {n}"
+    },
+    "r_new_record": {
+      "es": "¡Nuevo récord!",
+      "en": "New record!"
+    },
+    "r_stats": {
+      "es": "{right} aciertos · {wrong} errores · combo máx. x{combo}",
+      "en": "{right} right · {wrong} wrong · best combo x{combo}"
+    },
+    "r_postcards": {
+      "es": "+{n} postales nuevas",
+      "en": "+{n} new postcards"
+    },
+    "r_new_thief": {
+      "es": "¡{name} entra en tu galería!",
+      "en": "{name} joins your gallery!"
+    },
+    "r_next": {
+      "es": "Siguiente caso",
+      "en": "Next case"
+    },
+    "r_retry": {
+      "es": "Otra vez",
+      "en": "Try again"
+    },
+    "r_menu": {
+      "es": "Menú",
+      "en": "Menu"
+    },
+    "r_streak": {
+      "es": "Racha: {n} días seguidos",
+      "en": "Streak: {n} days in a row"
+    },
+    "r_endless": {
+      "es": "Llegaste a {n} ciudades",
+      "en": "You reached {n} cities"
+    },
+    "r_tip_slow": {
+      "es": "Tip: respondé antes. Mientras mirás, el ladrón se aleja.",
+      "en": "Tip: answer sooner. While you look, the thief gets away."
+    },
+    "r_tip_arrest": {
+      "es": "Tip: ganá los avistamientos para saber más de cómo es.",
+      "en": "Tip: win the sightings to learn more about their looks."
+    },
+    "r_daily_back": {
+      "es": "Mañana hay un caso nuevo.",
+      "en": "A new case tomorrow."
+    },
+    "home_play": {
+      "es": "Jugar",
+      "en": "Play"
+    },
+    "home_play_sub": {
+      "es": "Caso {n}: {title}",
+      "en": "Case {n}: {title}"
+    },
+    "home_cases": {
+      "es": "Casos",
+      "en": "Cases"
+    },
+    "home_daily": {
+      "es": "Caso del día",
+      "en": "Daily case"
+    },
+    "home_daily_sub": {
+      "es": "Racha: {n} días",
+      "en": "Streak: {n} days"
+    },
+    "home_daily_new": {
+      "es": "¡Nuevo caso hoy!",
+      "en": "New case today!"
+    },
+    "home_daily_done": {
+      "es": "Hecho hoy · récord {n}",
+      "en": "Done today · best {n}"
+    },
+    "home_endless": {
+      "es": "Sin fin",
+      "en": "Endless"
+    },
+    "home_endless_sub": {
+      "es": "Récord: {n}",
+      "en": "Best: {n}"
+    },
+    "home_collection": {
+      "es": "Colección",
+      "en": "Collection"
+    },
+    "home_collection_sub": {
+      "es": "{p} postales · {g} ladrones",
+      "en": "{p} postcards · {g} thieves"
+    },
+    "home_fugitive": {
+      "es": "Modo fugitivo",
+      "en": "Fugitive mode"
+    },
+    "home_tagline": {
+      "es": "Perseguí al ladrón por el mundo. Rápido.",
+      "en": "Chase the thief around the world. Fast."
+    },
+    "col_title": {
+      "es": "Colección",
+      "en": "Collection"
+    },
+    "col_postcards": {
+      "es": "Postales ({n}/{total})",
+      "en": "Postcards ({n}/{total})"
+    },
+    "col_thieves": {
+      "es": "Ladrones atrapados ({n}/{total})",
+      "en": "Thieves caught ({n}/{total})"
+    },
+    "col_hint": {
+      "es": "Cada ciudad a la que llegás te da su postal. Cada ladrón que atrapás entra en la galería.",
+      "en": "Every city you reach gives you its postcard. Every thief you catch joins the gallery."
+    },
+    "howto_p1": {
+      "es": "Mirá las pistas",
+      "en": "Look at the clues"
+    },
+    "howto_p1d": {
+      "es": "La foto se aclara y aparecen el idioma, la bandera y el monumento.",
+      "en": "The photo clears up, then the language, the flag and the landmark appear."
+    },
+    "howto_p2": {
+      "es": "Tocá a dónde huyó",
+      "en": "Tap where they went"
+    },
+    "howto_p2d": {
+      "es": "Cuanto más rápido, más lo alcanzás y más puntos. Si te equivocás, se aleja.",
+      "en": "The faster you are, the closer you get and the more you score. A mistake lets them get away."
+    },
+    "howto_p3": {
+      "es": "Atrapalo",
+      "en": "Catch them"
+    },
+    "howto_p3d": {
+      "es": "Al final, tocá al ladrón: tiene lo que viste en el camino.",
+      "en": "At the end, tap the thief: they have what you saw on the way."
+    },
+    "tut_p_cards": {
+      "es": "Mirá las pistas: van apareciendo y la foto se aclara.",
+      "en": "Look at the clues: they keep coming and the photo clears up."
+    },
+    "tut_p_options": {
+      "es": "¿A dónde huyó? Tocá la ciudad. ¡Cuanto antes, mejor!",
+      "en": "Where did they go? Tap the city. The sooner, the better!"
+    },
+    "tut_p_track": {
+      "es": "¡Bien! Cada acierto te acerca. Si tardás, se aleja.",
+      "en": "Nice! Every right answer gets you closer. If you're slow, they get away."
+    },
+    "tut_p_arrest": {
+      "es": "Tocá al ladrón: tiene lo que viste.",
+      "en": "Tap the thief: they have what you saw."
+    },
+    "tut_p_ok": {
+      "es": "Entendido",
+      "en": "Got it"
     }
   }
 }
