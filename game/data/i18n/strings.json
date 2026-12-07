@@ -2151,6 +2151,62 @@
     "tut_p_ok": {
       "es": "Entendido",
       "en": "Got it"
+    },
+    "p_corner": {
+      "es": "¡Lo alcanzaste! Se escapó por un pelo +{n}",
+      "en": "You caught up! They got away by a hair +{n}"
+    },
+    "p_corner_seen": {
+      "es": "Lo viste de cerca: {f}",
+      "en": "Got a good look: {f}"
+    },
+    "p_card_message": {
+      "es": "Mensaje interceptado",
+      "en": "Intercepted message"
+    },
+    "p_card_sea": {
+      "es": "Por mar",
+      "en": "By sea"
+    },
+    "p_card_sea_d": {
+      "es": "Sin bandera: salió en barco",
+      "en": "No flag: they left by boat"
+    },
+    "p_action_title_roof": {
+      "es": "¡Escapa por los techos de {city}!",
+      "en": "Over the rooftops of {city}!"
+    },
+    "p_action_title_street": {
+      "es": "¡Escapa en auto por {city}!",
+      "en": "A car chase through {city}!"
+    },
+    "p_action_title_canal": {
+      "es": "¡Escapa en lancha por {city}!",
+      "en": "A boat chase through {city}!"
+    },
+    "p_action_won": {
+      "es": "¡Le ganaste terreno! +{n}",
+      "en": "You gained ground! +{n}"
+    },
+    "p_action_lost": {
+      "es": "Se te escapó… pero seguís la pista.",
+      "en": "They got away… but you're still on their trail."
+    },
+    "p_action_go": {
+      "es": "¡Ya!",
+      "en": "Go!"
+    },
+    "p_taunt": {
+      "es": "El ladrón",
+      "en": "The thief"
+    },
+    "tut_p_message": {
+      "es": "Mensaje interceptado: cada línea da una pista más fácil.",
+      "en": "An intercepted message: each line is an easier clue."
+    },
+    "r_stats2": {
+      "es": "{p} perfectos · lo alcanzaste {c} veces",
+      "en": "{p} perfect · caught up {c} times"
     }
   }
 }

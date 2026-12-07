@@ -251,6 +251,10 @@ func _follow_pursuit() -> int:
 				for k in range(3):
 					mg.hit()
 				await _frames(4)
+			var ch = ps.find_child("ActionChase", true, false)
+			if ch and not ch.is_queued_for_deletion() and ch.running:
+				ch._end(true)
+				await _frames(4)
 			continue
 		if ps.run.status == "arrest":
 			var cb: Button = ps.find_child("Suspect_" + ps.run.culprit, true, false)

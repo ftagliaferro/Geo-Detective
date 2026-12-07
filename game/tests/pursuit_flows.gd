@@ -66,6 +66,9 @@ func _ready(label: String, max_frames := 3000) -> bool:
 		var mg = ps.find_child("SightingGame", true, false)
 		if mg and not mg.is_queued_for_deletion():
 			return true
+		var ch = ps.find_child("ActionChase", true, false)
+		if ch and not ch.is_queued_for_deletion() and ch.running:
+			return true
 		if not ps.debug_busy():
 			return true
 	check(false, "%s: the pursuit screen never became ready" % label)
@@ -125,6 +128,8 @@ func _play(label: String, at := 1.0, wrong_every := 3, miss := true, max_rounds 
 	var scanned_round := false
 	var scanned_arrest := false
 	var scanned_sight := false
+	var scanned_action := false
+	var scanned_message := false
 	while rounds < max_rounds:
 		if not await _ready(label):
 			break
@@ -138,6 +143,14 @@ func _play(label: String, at := 1.0, wrong_every := 3, miss := true, max_rounds 
 			for i in range(3):
 				if is_instance_valid(mg):
 					mg.hit()
+			await _frames(4)
+			continue
+		var ch = ps.find_child("ActionChase", true, false)
+		if ch and not ch.is_queued_for_deletion() and ch.running:
+			if not scanned_action:
+				await _scan(label + " action chase")
+				scanned_action = true
+			ch._end(true)
 			await _frames(4)
 			continue
 		if run.status == "arrest":
@@ -166,6 +179,11 @@ func _play(label: String, at := 1.0, wrong_every := 3, miss := true, max_rounds 
 		if not scanned_round:
 			await _scan(label + " round")
 			scanned_round = true
+		if run.current().get("type") == "wiretap" and not scanned_message:
+			while run.status == "playing" and run.t < 5.5:   # all three lines out
+				await process_frame
+			await _scan(label + " message round")
+			scanned_message = true
 		if wrong_every > 0 and rounds % wrong_every == wrong_every - 1:
 			var wbtn: Button = ps.debug_option(false)
 			check(wbtn != null, "%s: a wrong option to tap" % label)
@@ -214,6 +232,7 @@ func _run() -> void:
 	for cid in ids:
 		main.start_pursuit("case", cid)
 		await _play(cid, 1.0, 3, int(main.data.cases[cid]["number"]) % 2 == 0)
+		check(main.prun.leg == main.prun.legs.size(), "%s: every city played (%d of %d)" % [cid, main.prun.leg, main.prun.legs.size()])
 		check(main.prun.status == "won", "%s: won through the UI (%s, d %.0f)" % [cid, main.prun.status, main.prun.d])
 		check(main.progress.p_stars(cid) >= 1, "%s: stars saved" % cid)
 		check(main._find("RetryButton") != null and main._find("MenuButton") != null, "%s: retry and menu on the results" % cid)
@@ -251,6 +270,11 @@ func _run() -> void:
 				mg.hit()
 			await _frames(4)
 			continue
+		var ch2 = ps.find_child("ActionChase", true, false)
+		if ch2 and ch2.running:
+			ch2._end(false)
+			await _frames(4)
+			continue
 		if k == 1:
 			await _scan("endless round")
 		ps.debug_option(true).pressed.emit()
@@ -274,11 +298,38 @@ func _run() -> void:
 	await _frames(20)
 	check(is_equal_approx(ps2.run.t, t_paused), "pause: the clock stops")
 	await _scan("pause menu")
+	var snd: Button = ps2.find_child("PauseSound", true, false)
+	check(snd != null, "pause: a sound switch")
+	if snd:
+		var was: bool = main.Sfx.muted
+		snd.pressed.emit()
+		check(main.Sfx.muted != was, "pause: the sound switch works")
+		snd.pressed.emit()
 	(ps2.find_child("ResumeButton", true, false) as Button).pressed.emit()
 	await _frames(20)
 	check(ps2.run.t > t_paused, "resume: the clock runs again")
-	(ps2.find_child("PauseButton", true, false) as Button).pressed.emit()
-	await _frames(3)
+	if not phone:
+		# PC keys: a number picks a destination, Esc pauses.
+		await _ready("keys")
+		var lg: Dictionary = ps2.run.current()
+		var idx: int = (lg["options"] as Array).find(lg["to"])
+		var leg_before: int = ps2.run.leg
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_1 + idx
+		ev.pressed = true
+		host.push_input(ev, true)
+		await _frames(3)
+		check(ps2.run.leg == leg_before + 1, "keys: pressing %d picks that destination" % (idx + 1))
+		await _ready("keys esc")
+		var esc_ev := InputEventKey.new()
+		esc_ev.keycode = KEY_ESCAPE
+		esc_ev.pressed = true
+		host.push_input(esc_ev, true)
+		await _frames(3)
+		check(ps2.find_child("PauseMenu", true, false) != null, "keys: Esc pauses")
+	else:
+		(ps2.find_child("PauseButton", true, false) as Button).pressed.emit()
+		await _frames(3)
 	(ps2.find_child("RestartButton", true, false) as Button).pressed.emit()
 	await _frames(5)
 	check(_screen() != null and _screen() != ps2 and _screen().run.leg == 0, "restart: a fresh run")
