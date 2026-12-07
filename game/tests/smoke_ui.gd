@@ -52,33 +52,34 @@ func _process(_delta: float) -> bool:
 	match step:
 		1: main.show_howto()
 		2: main.show_cases()
-		3:
-			main.current_case = "case_01"
-			main._start_case()
-		4: main._accept_case()          # heist cutscene
-		5: _finish_overlay()
-		6: main._investigate("wiretap")  # tuning mini-game
-		7: _finish_overlay()
-		8: main._investigate("cctv")
-		9: _finish_overlay()
-		10: main._investigate("contact")
-		11: _finish_overlay()
-		12: main._investigate("money")
-		13: _finish_overlay()
-		14: main.show_notebook()
-		15: main.show_travel()
-		16:
-			var c: Dictionary = main.data.cities[main.state.route()[1]]
-			main.pin = Vector2(c["lat"], c["lon"])
-			main._on_fly()
-		17: wait = 150                  # flight animation
-		18: _finish_overlay()            # trail cutscene
-		19: _finish_overlay()            # sighting (if any)
-		20: main.show_board()
-		21: main.show_chase()
-		22:
-			main.state.status = "won"
-			main.show_results()
+		3: main.show_collection()
+		4: main.start_pursuit("case", "case_01")
+		5: wait = 120                   # countdown
+		6:
+			var ps = main.find_child("PursuitScreen", true, false)
+			if ps:
+				var b = ps.debug_option(true)
+				if b:
+					b.pressed.emit()
+		7: wait = 90                    # flight
+		8: main.start_pursuit("daily")
+		9: wait = 60
+		10: main.start_pursuit("endless")
+		11: wait = 60
+		12:
+			var ps2 = main.find_child("PursuitScreen", true, false)
+			if ps2:
+				ps2.run.d = 99.9
+		13: wait = 200                  # escape -> results
+		14: main.show_menu()
+		15: pass
+		16: pass
+		17: pass
+		18: pass
+		19: pass
+		20: pass
+		21: pass
+		22: pass
 		23: main.show_escapes()
 		24:
 			main.current_escape = "escape_03"

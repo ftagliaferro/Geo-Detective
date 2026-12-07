@@ -18,3 +18,6 @@
 
 ## 2026-12-02
 - PC layout fits 1280x720 with no scrolling (ADR-0016): redesigned city, briefing, cases, help, travel, notebook; FitBox safety net; new tests/pc_fit.gd (real rendering, in CI).
+
+## 2026-12-07
+- New core "Persecución" (ADR-0017): real-time pursuit with clue cards (pixelated photo, language/currency, flag, landmark), combos, sightings and a line-up arrest; daily case, endless, collection; new home. Logic 744 checks; UI flows 277 / 215 / 215 (PC, phone, landscape).

@@ -25,6 +25,9 @@ const RoofChase = preload("res://ui/roof_chase.gd")
 const Coach = preload("res://ui/coach.gd")
 const Gadgets = preload("res://core/gadgets.gd")
 const FitBox = preload("res://ui/fit_box.gd")
+const Pursuit = preload("res://core/pursuit.gd")
+const PursuitScreen = preload("res://ui/pursuit_screen.gd")
+const FlagView = preload("res://ui/flag_view.gd")
 const CityMap = preload("res://ui/city_map.gd")
 const EventCard = preload("res://ui/event_card.gd")
 const StoryScene = preload("res://ui/story_scene.gd")
@@ -90,6 +93,13 @@ var coach: Control
 # Guided tutorial (ADR-0014): "" = off, "detective" or "fugitive".
 var tutorial := ""
 var force_tutorial := false
+# Pursuit (ADR-0017)
+var prun = null                # the run being played / just finished
+var pmode := ""                # "case", "daily", "endless"
+var pcase := ""                # case id for "case"
+var ptutorial := false         # first case with hints
+var presult := {}              # what the last run earned (records, postcards, thief)
+var header: Control            # top bar (hidden while chasing: the run has its own HUD)
 var _tut_seen := {}            # "read this" steps already acknowledged
 
 # Phone layout (ADR-0013): one logical pixel ~ one CSS pixel, single-column screens.
@@ -188,7 +198,7 @@ func _on_window_resized() -> void:
 func _try_relayout() -> void:
 	if not _layout_pending:
 		return
-	if (overlay and overlay.visible) or busy or flying or screen in ["chase", "esc_chase"]:
+	if (overlay and overlay.visible) or busy or flying or screen in ["chase", "esc_chase", "pursuit"]:
 		return
 	_layout_pending = false
 	for c in get_children():
@@ -314,6 +324,7 @@ func _build_layout() -> void:
 	var top := PanelContainer.new()
 	top.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 14 if compact else 16, 8 if compact else 6))
 	root.add_child(top)
+	header = top
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 6)
 	top.add_child(tv)
@@ -495,6 +506,8 @@ func _chrome(title: String, show_ad: bool, scroll := true) -> void:
 		sc.add_child(pv)
 		page = pv
 	title_label.text = title
+	if header:
+		header.visible = screen != "pursuit"
 	lang_btn.text = loc.s("lang_button")
 	var snd := find_child("SoundButton", true, false) as Button
 	if snd:
@@ -548,6 +561,8 @@ func _refresh() -> void:
 		"esc_travel": show_escape_travel()
 		"esc_chase": show_escape_chase()
 		"esc_results": show_escape_results()
+		"presults": show_pursuit_results()
+		"collection": show_collection()
 
 
 func _label(parent: Control, text: String, size := 17, color := Style.INK, font := "ui") -> Label:
@@ -768,7 +783,7 @@ func _max_stars() -> int:
 
 
 func _rank_line() -> String:
-	return loc.s("rank_line", {"rank": loc.t(progress.rank()), "stars": progress.total_stars(), "max": _max_stars()})
+	return loc.s("rank_line", {"rank": loc.t(progress.rank()), "stars": progress.rank_stars(), "max": _max_stars()})
 
 
 func _lead_color(h: float) -> Color:
@@ -844,59 +859,60 @@ func show_menu() -> void:
 	hero.auto_spin = 0.18
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if compact:
-		hero.custom_minimum_size = Vector2(0, clampf(_vp().y * 0.26, 150.0, 240.0))
+		hero.custom_minimum_size = Vector2(0, clampf(_vp().y * 0.2, 120.0, 200.0))
 		row.add_child(hero)
-	var left := _vbox(row, 12)
+	var left := _vbox(row, 10)
 	if not compact:
-		left.custom_minimum_size = Vector2(500, 0)
+		left.custom_minimum_size = Vector2(540, 0)
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	var logo := _hbox(left, 8)
-	_title(logo, "Geo Detective", 58, Style.INK)
-	var dot := _label(logo, ".", 58, Style.CORAL, "display")
+	_title(logo, "Geo Detective", 54, Style.INK)
+	var dot := _label(logo, ".", 54, Style.CORAL, "display")
 	dot.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_label(left, loc.s("tagline"), 17, Style.INK2)
-	var rank := _card(left, 14)
-	var rh := _hbox(rank, 12)
-	rh.add_child(_icon_badge("cuffs", Style.CORAL, 42))
-	var rv := _vbox(rh, 0)
-	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(rv, loc.s("your_rank"), 12, Style.MUTED, "ui_bold")
-	_title(rv, loc.t(progress.rank()), 24)
-	var stars := _label(rh, loc.s("stars_total", {"stars": progress.total_stars(), "max": _max_stars()}), 14, Style.INK2, "ui_bold")
-	stars.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-	if not progress.flag("tutorial_detective_done") and progress.total_stars() == 0:
-		var ft := _card(left, 16, Color("fff4e6"), Color("ffd8b0"))
+	_label(left, loc.s("home_tagline"), 16, Style.INK2)
+	var cards: Array = []
+	if not progress.flag("pursuit_tutorial_done") and progress.p_total_stars() == 0:
+		var ft := _card(left, 14, Color("fff4e6"), Color("ffd8b0"))
 		var fh2 := _hbox(ft, 10)
-		fh2.add_child(_icon_badge("notebook", Style.CORAL, 38))
+		fh2.add_child(_icon_badge("notebook", Style.CORAL, 36))
 		var fv := _vbox(fh2, 2)
 		fv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_title(fv, loc.s("first_time_title"), 20, Style.CORAL)
-		_wrap(_label(fv, loc.s("first_time_text"), 14, Style.INK))
+		_title(fv, loc.s("first_time_title"), 19, Style.CORAL)
+		_wrap(_label(fv, loc.s("first_time_text"), 13, Style.INK))
 		_named(_button(ft, loc.s("first_time_button"), _start_guided, "primary", false, "cuffs"), "FirstTimeButton")
-	var modes := _row(left, 12)
-	var det := _card(modes, 16)
-	(det.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var dh := _hbox(det, 10)
-	dh.add_child(_icon_badge("cuffs", Style.CORAL, 38))
-	_title(dh, loc.s("mode_detective_name"), 22)
-	_label(det, loc.s("mode_detective_desc"), 14, Style.INK2)
+		cards.append(ft.get_parent())
+	# Play: the next case, one tap away.
 	var next := _next_case()
+	var play := _card(left, 14)
+	var ph := _hbox(play, 12)
+	ph.add_child(_icon_badge("cuffs", Style.CORAL, 40))
+	var pv := _vbox(ph, 0)
+	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(pv, _rank_line(), 12, Style.MUTED, "ui_bold")
 	if next != "":
-		_button(det, loc.s("play_detective"), func():
-			current_case = next
-			_start_case(), "primary")
-	_button(det, loc.s("cases"), show_cases)
-	var fug := _card(modes, 16)
-	(fug.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fh := _hbox(fug, 10)
-	fh.add_child(_icon_badge("money", Style.NAVY, 38))
-	_title(fh, loc.s("mode_fugitive_name"), 22)
-	_label(fug, loc.s("mode_fugitive_desc"), 14, Style.INK2)
-	_button(fug, loc.s("play_fugitive"), show_escapes, "dark")
-	_button(fug, loc.s("howto"), show_howto)
-	_stagger([rank.get_parent(), det.get_parent(), fug.get_parent()])
-
+		_wrap(_title(pv, loc.t(data.cases[next]["title"]), 19))
+	var pb := _hbox(play, 8)
+	_shrinkable(_named(_button(pb, loc.s("home_play"), func(): start_pursuit("case", next), "primary", false, "cuffs"), "PlayButton"))
+	_named(_button(pb, loc.s("home_cases"), show_cases), "CasesButton")
+	cards.append(play.get_parent())
+	# Daily, endless, collection
+	var tiles := _grid(left, 3, 10)
+	tiles.columns = 3   # small tiles: three across even on a phone
+	var played_today: bool = progress.daily_date == _today() and progress.daily_best > 0
+	var streak: int = progress.streak_now(_today(), _yesterday())
+	cards.append(_home_tile(tiles, "calendar", Style.CORAL, loc.s("home_daily"),
+		loc.s("home_daily_done", {"n": progress.daily_best}) if played_today else loc.s("home_daily_new"),
+		loc.s("home_daily_sub", {"n": streak}) if streak > 0 else "", func(): start_pursuit("daily"), "DailyButton"))
+	cards.append(_home_tile(tiles, "infinity", Style.NAVY, loc.s("home_endless"), loc.s("home_endless_sub", {"n": progress.endless_best}), "",
+		func(): start_pursuit("endless"), "EndlessButton"))
+	var total_cities: int = _photo_cities().size()
+	cards.append(_home_tile(tiles, "cards", Style.SKY, loc.s("home_collection"),
+		loc.s("home_collection_sub", {"p": "%d/%d" % [progress.postcards.size(), total_cities], "g": "%d/%d" % [progress.gallery.size(), data.suspects.size()]}), "",
+		show_collection, "CollectionButton"))
+	var more := _hbox(left, 8)
+	_shrinkable(_named(_button(more, loc.s("home_fugitive"), show_escapes, "dark", false, "money"), "FugitiveButton"))
+	_shrinkable(_named(_button(more, loc.s("howto"), show_howto), "HowtoButton"))
+	_stagger(cards)
 	if not compact:
 		row.add_child(hero)
 	hero.focus(25.0, -20.0)
@@ -904,11 +920,42 @@ func show_menu() -> void:
 	hero.home_marker.visible = false
 
 
+## A home-screen tile (daily, endless, collection): the whole tile is the button.
+func _home_tile(parent: Control, icon: String, accent: Color, title: String, line: String, line2: String, cb: Callable, n_name: String) -> Control:
+	var b := Button.new()
+	b.name = n_name
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 118 if not compact else 104)
+	b.add_theme_stylebox_override("normal", Style.box(Style.SURFACE, 18, 0))
+	b.add_theme_stylebox_override("hover", Style.box(Style.SURFACE, 18, 0, accent, 2))
+	b.add_theme_stylebox_override("pressed", Style.box(Style.SURFACE2, 18, 0, accent, 2))
+	b.pressed.connect(func(): Sfx.play("click", -6.0))
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 12
+	v.offset_top = 10
+	v.offset_right = -10
+	v.offset_bottom = -8
+	v.add_theme_constant_override("separation", 3)
+	b.add_child(v)
+	var ic := _icon_badge(icon, accent, 34)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(ic)
+	_title(v, title, 17)
+	_wrap(_label(v, line, 12, Style.INK2, "ui_bold"))
+	if line2 != "":
+		_wrap(_label(v, line2, 12, accent.darkened(0.1), "ui_bold"))
+	return b
+
+
 ## Play the first case with the step-by-step guide (also from "How to play").
 func _start_guided() -> void:
-	force_tutorial = true
-	current_case = _first_id(data.cases)
-	_start_case()
+	start_pursuit("case", _first_id(data.cases), true)
 
 
 func _cases_by_number() -> Dictionary:
@@ -923,7 +970,7 @@ func _next_case() -> String:
 	var nums: Array = by.keys()
 	nums.sort()
 	for n in nums:
-		if progress.is_unlocked(n, by) and not progress.is_solved(by[n]["id"]):
+		if progress.p_unlocked(n, by) and progress.p_stars(by[n]["id"]) == 0:
 			return by[n]["id"]
 	return by[nums[-1]]["id"] if not nums.is_empty() else ""
 
@@ -999,13 +1046,22 @@ func show_cases() -> void:
 			last_net = cd["network"]
 			_title(col, loc.t(cd["network_name"]), 24, Style.INK)
 			row = _grid(col, 3) if compact else _hbox(col, 14)
-		var unlocked: bool = progress.is_unlocked(n, by)
-		var meta: String = loc.s("obj_" + str(cd.get("objective", "pursuit"))) + "  ·  " + loc.s("case_meta", {"stops": cd["route"].size()}) + ("  ·  " + loc.s("boss") if n % 3 == 0 else "")
-		cards.append(_case_card(row, loc.t(cd["title"]), loc.t(cd["network_name"]), meta, progress.best(cd["id"]), unlocked, GANG_COLOR.get(cd["network"], Style.CORAL), func():
-			current_case = cd["id"]
-			_start_case()))
+		var unlocked: bool = progress.p_unlocked(n, by)
+		cards.append(_case_card(row, loc.t(cd["title"]), loc.t(cd["network_name"]), _case_meta(cd), progress.p_stars(cd["id"]), unlocked, GANG_COLOR.get(cd["network"], Style.CORAL), func():
+			start_pursuit("case", cd["id"])))
 	_button(col, loc.s("menu"), show_menu)
 	_stagger(cards, 0.03)
+
+
+## "4 cities · Best 1500 · GANG BOSS" under a case's title.
+func _case_meta(cd: Dictionary) -> String:
+	var meta: String = loc.s("case_meta", {"stops": cd["route"].size()})
+	var best: int = progress.p_best(cd["id"])
+	if best > 0:
+		meta += "  ·  " + loc.s("r_best", {"n": best})
+	if int(cd["number"]) % 3 == 0:
+		meta += "  ·  " + loc.s("boss")
+	return meta
 
 
 ## PC case list (ADR-0016): one column per gang, all 15 cases on one screen.
@@ -1031,11 +1087,9 @@ func _cases_desktop() -> void:
 			gl.custom_minimum_size.y = 34
 			gl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			_wrap(gl)
-		var unlocked: bool = progress.is_unlocked(n, by)
-		var meta: String = loc.s("obj_" + str(cd.get("objective", "pursuit"))) + "  ·  " + loc.s("case_meta", {"stops": cd["route"].size()}) + ("  ·  " + loc.s("boss") if n % 3 == 0 else "")
-		cards.append(_case_card(gang_col, loc.t(cd["title"]), loc.t(cd["network_name"]), meta, progress.best(cd["id"]), unlocked, accent, func():
-			current_case = cd["id"]
-			_start_case(), true))
+		var unlocked: bool = progress.p_unlocked(n, by)
+		cards.append(_case_card(gang_col, loc.t(cd["title"]), loc.t(cd["network_name"]), _case_meta(cd), progress.p_stars(cd["id"]), unlocked, accent, func():
+			start_pursuit("case", cd["id"]), true))
 	var bar := _hbox(col, 10)
 	_button(bar, loc.s("menu"), show_menu).custom_minimum_size = Vector2(160, 0)
 	_stagger(cards, 0.03)
@@ -1047,37 +1101,246 @@ func show_howto() -> void:
 	esc = null
 	_chrome(loc.s("howto"), true)
 	var col := _scroll(page)
-	var top: Container = col
-	if not compact:
-		# PC: intro and the guided-case button side by side, then the six cards in a 3x2 grid.
-		top = _hbox(col, 16)
-	var intro := _wrap(_label(top, loc.s("howto_intro"), 17 if compact else 15, Style.INK2))
-	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not compact:
-		intro.custom_minimum_size.x = 640   # wrapped text in a row needs a width to wrap at
-	var learn: Button = _named(_button(top, loc.s("learn_play"), _start_guided, "primary", false, "cuffs"), "LearnButton")
-	if not compact:
-		learn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var icons := ["notebook", "wiretap", "globe", "board", "cuffs", "money"]
+	var row := _row(col, 12)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var cards: Array = []
-	var holder: Container = col if compact else _grid(col, 3, 10)
-	for i in range(1, 7):
-		var p := _card(holder, 18 if compact else 14)
-		var h := _hbox(p, 16 if compact else 12)
-		h.add_child(_icon_badge(icons[i - 1], Style.CORAL if i < 6 else Style.NAVY, 40 if compact else 42))
-		var v := _vbox(h, 4)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_title(v, loc.s("howto_%d_title" % i), 22 if compact else 18)
-		_label(v, loc.s("howto_%d" % i), 16 if compact else 14, Style.INK2)
+	var steps := [["cctv", Style.SKY, "howto_p1", "howto_p1d"], ["globe", Style.CORAL, "howto_p2", "howto_p2d"], ["cuffs", Style.ROSE, "howto_p3", "howto_p3d"]]
+	for i in range(steps.size()):
+		var st: Array = steps[i]
+		var p := _card(row, 18)
+		var pp := p.get_parent() as Control
+		pp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if not compact:
-			(p.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-			(p.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cards.append(p.get_parent())
-	var mb := _button(col, loc.s("menu"), show_menu)
-	if not compact:
-		mb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		mb.custom_minimum_size = Vector2(160, 0)
+			pp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var h := _hbox(p, 12)
+		var num := _title(h, str(i + 1), 44, st[1])
+		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(_icon_badge(st[0], st[1], 48))
+		_title(p, loc.s(st[2]), 24)
+		_wrap(_label(p, loc.s(st[3]), 16, Style.INK2))
+		cards.append(pp)
+	var bar := _btn_row(col)
+	_named(_button(bar, loc.s("learn_play"), _start_guided, "primary", false, "cuffs"), "LearnButton")
+	_button(bar, loc.s("menu"), show_menu)
 	_stagger(cards)
+
+
+# ======================================================================
+# Pursuit (ADR-0017): the detective game
+# ======================================================================
+
+func _today() -> String:
+	return Time.get_date_string_from_system()
+
+
+func _yesterday() -> String:
+	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+
+
+## Start a chase: "case" (campaign, needs case_id), "daily" or "endless".
+func start_pursuit(mode: String, case_id := "", with_hints := false) -> void:
+	pmode = mode
+	pcase = case_id
+	ptutorial = with_hints
+	state = null
+	esc = null
+	var run_seed := randi() % 1000000 + 1
+	if mode == "daily":
+		run_seed = int(_today().replace("-", ""))
+	prun = Pursuit.new(data, mode, case_id, run_seed)
+	screen = "pursuit"
+	coach.hide_step()
+	_chrome(loc.t(data.cases[case_id]["title"]) if mode == "case" else loc.s("p_daily_title" if mode == "daily" else "p_endless_title"), false, false)
+	var ps := PursuitScreen.new()
+	ps.name = "PursuitScreen"
+	page.add_child(ps)
+	ps.setup(self, prun, with_hints)
+	ps.finished.connect(_on_pursuit_finished)
+
+
+func _on_pursuit_finished(run, quit: bool) -> void:
+	if run == null:   # restart
+		start_pursuit(pmode, pcase, ptutorial)
+		return
+	if quit:
+		show_menu()
+		return
+	var won: bool = run.status == "won"
+	presult = {"record": false, "postcards": progress.collect_postcards(run.visited), "thief": false, "stars": run.stars()}
+	match pmode:
+		"case":
+			if won:
+				presult["record"] = progress.p_record(pcase, run.stars(), run.score)
+			if won and ptutorial:
+				progress.set_flag("pursuit_tutorial_done")
+		"daily":
+			presult["record"] = progress.daily_record(_today(), _yesterday(), won, run.score)
+		"endless":
+			presult["record"] = progress.endless_record(run.score, run.leg)
+	if won and pmode != "endless":
+		presult["thief"] = progress.collect_thief(run.culprit)
+	progress.save_file()
+	show_pursuit_results()
+
+
+func show_pursuit_results() -> void:
+	if prun == null:
+		show_menu()
+		return
+	screen = "presults"
+	var run = prun
+	var won: bool = run.status == "won"
+	_chrome(loc.s("r_score"), true)
+	var col := _vbox(page, 12)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var row := _row(col, 16)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Left: verdict, thief, score, stars
+	var card := _card(row, 22 if not compact else 16)
+	var cardp := card.get_parent() as Control
+	cardp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cardp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var title: String = loc.s("r_caught") if won else (loc.s("r_endless", {"n": run.leg}) if pmode == "endless" else loc.s("r_escaped"))
+	var th := _title(card, title, 40 if not compact else 32, Style.GREEN if won else (Style.CORAL if pmode == "endless" else Style.ROSE))
+	th.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var mid := _hbox(card, 16)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	if pmode != "endless":
+		var pv := SuspectPortrait.new()
+		pv.custom_minimum_size = Vector2(110, 132) if not compact else Vector2(90, 108)
+		pv.setup(data.suspects[run.culprit], not won)
+		mid.add_child(pv)
+	var sv := _vbox(mid, 4)
+	sv.alignment = BoxContainer.ALIGNMENT_CENTER
+	sv.custom_minimum_size.x = 200   # a column in a row: give it a width so nothing wraps
+	_label(sv, loc.s("r_score").to_upper(), 12, Style.MUTED, "ui_bold")
+	var score_l := _title(sv, "0", 52 if not compact else 44, Style.INK)
+	score_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	Fx.count(score_l, 0, run.score, "%d", 0.9)
+	if pmode != "endless" and won:
+		var stars := StarRow.new()
+		stars.star_color = Style.GOLD
+		stars.setup(run.stars(), 30)
+		sv.add_child(stars)
+	if presult.get("record", false) and run.score > 0:
+		_chip(sv, loc.s("r_new_record"), Style.CORAL)
+	else:
+		var best := 0
+		match pmode:
+			"case": best = progress.p_best(pcase)
+			"daily": best = progress.daily_best
+			"endless": best = progress.endless_best
+		_label(sv, loc.s("r_best", {"n": best}), 14, Style.INK2, "ui_bold")
+	var stats := _wrap(_label(card, loc.s("r_stats", {"right": run.right, "wrong": run.wrong, "combo": ("%.1f" % minf(1.0 + 0.5 * maxi(0, run.best_streak - 1), 3.0)).trim_suffix(".0")}), 14, Style.INK2))
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if pmode == "daily":
+		var dl := _wrap(_label(card, loc.s("r_streak", {"n": progress.streak_now(_today(), _yesterday())}) + "  ·  " + loc.s("r_daily_back"), 14, Style.CORAL, "ui_bold"))
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not won and pmode != "endless":
+		var tip := _wrap(_label(card, loc.s("r_tip_slow") if run.d >= 100.0 else loc.s("r_tip_arrest"), 14, Style.INK2))
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Right: what you collected
+	var side := _card(row, 18 if not compact else 14)
+	var sidep := side.get_parent() as Control
+	sidep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fresh: Array = presult.get("postcards", [])
+	if presult.get("thief", false):
+		_chip(side, loc.s("r_new_thief", {"name": data.suspects[run.culprit]["name"]}), Style.ROSE)
+	if not fresh.is_empty():
+		_chip(side, loc.s("r_postcards", {"n": fresh.size()}), Style.SKY)
+	var shown: Array = run.visited.slice(maxi(0, run.visited.size() - 6))
+	var g := _grid(side, 3, 8)
+	for cid in shown:
+		_postcard(g, cid, Vector2(0, 74 if not compact else 64), cid in fresh)
+	# Buttons
+	var bar := _btn_row(col)
+	var next := ""
+	if pmode == "case" and won:
+		var by := _cases_by_number()
+		var nn: int = int(data.cases[pcase]["number"]) + 1
+		if by.has(nn):
+			next = by[nn]["id"]
+	if next != "":
+		_named(_button(bar, loc.s("r_next"), func(): start_pursuit("case", next), "primary", false, "cuffs"), "NextButton")
+	_named(_button(bar, loc.s("r_retry"), func(): start_pursuit(pmode, pcase, false), "primary" if next == "" else "secondary"), "RetryButton")
+	_named(_button(bar, loc.s("r_menu"), show_menu), "MenuButton")
+	_stagger([cardp, sidep])
+
+
+## A small postcard: the city's street photo with its name.
+func _postcard(parent: Control, city_id: String, min_size: Vector2, highlight := false, locked := false) -> Control:
+	var c: Dictionary = data.cities[city_id]
+	var p := PanelContainer.new()
+	p.custom_minimum_size = min_size
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", Style.box(Color("0f1a2b"), 10, 0, Style.CORAL if highlight else Color.TRANSPARENT, 3 if highlight else 0, false))
+	p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	parent.add_child(p)
+	if not locked:
+		var img = (c.get("street") if c.get("street") else {}).get("image")
+		if img != null and ResourceLoader.exists(img):
+			var tr := TextureRect.new()
+			tr.texture = load(img)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			p.add_child(tr)
+	var tag := PanelContainer.new()
+	tag.add_theme_stylebox_override("panel", Style.box(Color(0, 0, 0, 0.55), 0, 3, Color.TRANSPARENT, 0, false))
+	tag.size_flags_vertical = Control.SIZE_SHRINK_END
+	p.add_child(tag)
+	var l := _label(tag, "?" if locked else loc.t(c["name"]), 11, Color.WHITE, "ui_bold")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return p
+
+
+func _photo_cities() -> Array:
+	var out: Array = []
+	for cid in data.cities:
+		var c: Dictionary = data.cities[cid]
+		if c.get("street") and (c["street"] as Dictionary).get("image"):
+			out.append(cid)
+	out.sort_custom(func(a, b): return loc.t(data.cities[a]["name"]) < loc.t(data.cities[b]["name"]))
+	return out
+
+
+func show_collection() -> void:
+	screen = "collection"
+	_chrome(loc.s("col_title"), true)
+	var col := _scroll(page)
+	_wrap(_label(col, loc.s("col_hint"), 14, Style.INK2))
+	var cities := _photo_cities()
+	var got: int = cities.filter(func(c): return c in progress.postcards).size()
+	_title(col, loc.s("col_postcards", {"n": got, "total": cities.size()}), 20)
+	var pg := _grid(col, 13, 6)
+	if compact:
+		pg.columns = 3 if _vp().x < 600 else 6
+	for cid in cities:
+		_postcard(pg, cid, Vector2(0, 52 if not compact else 64), false, not cid in progress.postcards)
+	var ids: Array = data.suspects.keys()
+	ids.sort()
+	_title(col, loc.s("col_thieves", {"n": progress.gallery.size(), "total": ids.size()}), 20)
+	var sg := _grid(col, 16, 6)
+	if compact:
+		sg.columns = 4 if _vp().x < 600 else 8
+	for sid in ids:
+		var box := _vbox(sg, 2)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var pv := SuspectPortrait.new()
+		pv.custom_minimum_size = Vector2(0, 66 if not compact else 72)
+		pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_child(pv)
+		var have: bool = sid in progress.gallery
+		pv.setup(data.suspects[sid], false)
+		if not have:
+			pv.modulate = Color(0.1, 0.12, 0.18, 0.85)
+		var nl := _label(box, str(data.suspects[sid]["name"]).get_slice(" ", 0) if have else "?", 10, Style.INK2, "ui_bold")
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.clip_text = true
+	var mb := _button(col, loc.s("r_menu"), show_menu)
+	mb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	mb.custom_minimum_size = Vector2(160, 0)
 
 
 # ======================================================================
