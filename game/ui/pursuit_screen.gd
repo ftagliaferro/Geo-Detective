@@ -14,6 +14,7 @@ const FlagView = preload("res://ui/flag_view.gd")
 const SuspectPortrait = preload("res://ui/suspect_portrait.gd")
 const Minigame = preload("res://ui/minigame.gd")
 const Pursuit = preload("res://core/pursuit.gd")
+const FitBox = preload("res://ui/fit_box.gd")
 const RoofChase = preload("res://ui/roof_chase.gd")
 const ChaseView = preload("res://ui/chase_view.gd")
 
@@ -54,6 +55,7 @@ var _photo_mat: ShaderMaterial
 var _tag_label: Label
 var _tag_icon: Control
 var _msg_box: VBoxContainer          # intercepted-message rounds: the lines
+var _msg_wrap: Control               # the message layer inside the big card
 var _msg_lines: Array = []           # [{label, text, shown, jammed}]
 var _taunt: PanelContainer
 var _msg_hint_done := false
@@ -263,10 +265,15 @@ func _photo_card(parent: Control) -> void:
 		mm.add_theme_constant_override("margin_" + side, 16)
 	mm.add_theme_constant_override("margin_top", 44)
 	p.add_child(mm)
-	_msg_box = _vb(mm, 12 if portrait else 14)
+	_msg_wrap = mm
+	# The lines never push the screen: if long, they shrink to fit the card (ui/fit_box.gd).
+	var fit := FitBox.new()
+	fit.name = "MessageFit"
+	mm.add_child(fit)
+	_msg_box = _vb(fit, 12 if portrait else 14)
 	_msg_box.name = "MessageCard"
 	for i in range(3):
-		var l := _lbl(_msg_box, "", 16 if portrait else (17 if main.compact else 21), Color("d7f5e3"), "mono")
+		var l := _lbl(_msg_box, "", 15 if main.compact else 21, Color("d7f5e3"), "mono")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_msg_lines.append({"label": l, "text": "", "shown": false, "jammed": false})
 	mm.visible = false
@@ -324,7 +331,7 @@ func _start_round_ui() -> void:
 	# Big card: the street camera, or an intercepted message
 	var msg: bool = lg.get("type") == "wiretap"
 	_photo.visible = not msg
-	_msg_box.get_parent().visible = msg
+	_msg_wrap.visible = msg
 	_tag_icon.call("setup", "wiretap" if msg else "cctv", Color.WHITE, 16)
 	_tag_label.text = _s("p_card_message" if msg else "p_card_photo").to_upper()
 	if msg:
@@ -439,7 +446,7 @@ func _option_button(city_id: String, key := 0) -> Button:
 func _update_cards() -> void:
 	var shown: int = run.cards_shown()
 	_photo_mat.set_shader_parameter("cells", lerpf(6.0, 170.0, pow(run.photo_clarity(), 1.6)))
-	if _msg_box.get_parent().visible:
+	if _msg_wrap.visible:
 		for i in range(_msg_lines.size()):
 			var ml: Dictionary = _msg_lines[i]
 			var lab: Label = ml["label"]
@@ -664,22 +671,22 @@ func _action() -> void:
 	var vp: Vector2 = main._vp()
 	var v := _vb(box, 8)
 	v.custom_minimum_size.x = minf(vp.x - 24.0, 900.0)
-	var t := _lbl(v, _s("p_action_title_" + kind, {"city": _city(city)}), 24 if portrait else 28, Color.WHITE, "display")
+	var short: bool = vp.y < 500.0
+	var t := _lbl(v, _s("p_action_title_" + kind, {"city": _city(city)}), 24 if portrait else (19 if short else 28), Color.WHITE, "display")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var help := _lbl(v, main.loc.s("chase_help_" + kind), 13 if portrait else 14, Color(1, 1, 1, 0.8))
+	var help := _lbl(v, main.loc.s("chase_help_" + kind), 12 if short else (13 if portrait else 14), Color(1, 1, 1, 0.8))
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var frame := _panel(v, Color("0f1a2b"), 4, 16)
 	frame.name = "ActionFrame"
 	var chase: Control = main._make_chase(kind, false)
 	chase.name = "ActionChase"
-	var short: bool = vp.y < 500.0
-	chase.custom_minimum_size = Vector2(v.custom_minimum_size.x - 8.0, clampf(vp.y * (0.55 if portrait else 0.6), 180.0, 430.0) if not short else vp.y - 150.0)
+	chase.custom_minimum_size = Vector2(v.custom_minimum_size.x - 8.0, clampf(vp.y * (0.55 if portrait else 0.6), 180.0, 430.0) if not short else vp.y - 200.0)
 	frame.add_child(chase)
 	if kind == "canal":
 		chase.set_canal_theme()
-	var go := _lbl(v, "3", 40, Style.CORAL, "display")
+	var go := _lbl(v, "3", 28 if short else 40, Style.CORAL, "display")
 	go.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Sfx.play("siren", -6.0)
 	for k in ["3", "2", "1", _s("p_action_go")]:
