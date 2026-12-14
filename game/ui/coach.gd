@@ -141,6 +141,9 @@ func _place() -> void:
 		cands += [[(vp.x - center_w) / 2.0, "top", center_w], [(vp.x - center_w) / 2.0, "bottom", center_w]]
 	else:
 		cands += [[(vp.x - center_w) / 2.0, "bottom", center_w], [(vp.x - center_w) / 2.0, "top", center_w]]
+	if not tall and vp.x - 16.0 > center_w + 40.0:
+		# Short landscape screens: a wider bubble is shorter and fits beside a wide row.
+		cands += [[8.0, "bottom", vp.x - 16.0], [8.0, "top", vp.x - 16.0]]
 	var tr := _target_rect().grow(10.0) if _target_ok() else Rect2()
 	var avoid_rects: Array = []
 	for a in _avoid:
@@ -155,6 +158,8 @@ func _place() -> void:
 		_bubble.custom_minimum_size = Vector2(w, 0)
 		_bubble.reset_size()
 		var h := _bubble.get_combined_minimum_size().y
+		# The label's wrapped height only updates after a layout pass: estimate it for this width.
+		h += _text_height(w - 32.0) - _text.get_combined_minimum_size().y
 		var y: float = top_y if c[1] == "top" else vp.y - h - bottom_gap
 		y = clampf(y, 8.0, maxf(8.0, vp.y - h - 8.0))
 		var r := Rect2(c[0], y, w, h)
@@ -185,6 +190,23 @@ func _place() -> void:
 	_bubble.custom_minimum_size = Vector2(best.size.x, 0)
 	_bubble.reset_size()
 	_bubble.position = best.position
+
+
+func _text_height(width: float) -> float:
+	var f := _text.get_theme_font("font")
+	var fs := _text.get_theme_font_size("font_size")
+	var lines := 0
+	for para in _text.text.split("\n"):
+		var line_w := 0.0
+		var n := 1
+		for word in para.split(" "):
+			var ww := f.get_string_size(word + " ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if line_w > 0.0 and line_w + ww > width:
+				n += 1
+				line_w = 0.0
+			line_w += ww
+		lines += n
+	return lines * (f.get_height(fs) + _text.get_theme_constant("line_spacing"))
 
 
 func _target_rect() -> Rect2:

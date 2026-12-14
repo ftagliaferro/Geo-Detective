@@ -187,6 +187,10 @@
       "rand": {
         "es": "rands",
         "en": "rand"
+      },
+      "yuan": {
+        "es": "yuan",
+        "en": "yuan"
       }
     },
     "drive": {
@@ -285,8 +289,8 @@
     "CHN": {
       "continent": "asia",
       "language": "chinese",
-      "currency": null,
-      "drive": null,
+      "currency": "yuan",
+      "drive": "right",
       "season": "north"
     },
     "COL": {
@@ -492,5 +496,48 @@
       "drive": "left",
       "season": "south"
     }
+  },
+  "symbols": {
+    "dirham": "DH",
+    "peso": "$",
+    "dollar": "$",
+    "euro": "€",
+    "real": "R$",
+    "pound": "£",
+    "forint": "Ft",
+    "rupee": "₹",
+    "krona": "kr",
+    "yen": "¥",
+    "yuan": "¥",
+    "shilling": "KSh",
+    "won": "₩",
+    "naira": "₦",
+    "sol": "S/",
+    "rouble": "₽",
+    "baht": "฿",
+    "lira": "₺",
+    "rand": "R"
+  },
+  "headlines": {
+    "arabic": "أخبار اليوم",
+    "spanish": "Noticias del Día",
+    "english": "News of the Day",
+    "german": "Tagesnachrichten",
+    "portuguese": "Notícias do Dia",
+    "chinese": "今日新闻",
+    "french": "Les Nouvelles du Jour",
+    "greek": "Ειδήσεις της Ημέρας",
+    "hungarian": "Napi Hírek",
+    "hindi": "आज की खबरें",
+    "icelandic": "Fréttir Dagsins",
+    "italian": "Notizie del Giorno",
+    "japanese": "今日のニュース",
+    "swahili": "Habari za Leo",
+    "korean": "오늘의 뉴스",
+    "dutch": "Het Dagnieuws",
+    "russian": "Новости Дня",
+    "swedish": "Nyheter i Dag",
+    "thai": "ข่าววันนี้",
+    "turkish": "Günün Haberleri"
   }
 }

@@ -24,6 +24,11 @@ func _draw() -> void:
 			draw_arc(c + Vector2(0, s * 0.05), s * 0.32, PI, TAU, 24, color, w)
 			draw_rect(Rect2(c + Vector2(-s * 0.4, s * 0.02), Vector2(s * 0.16, s * 0.3)), color)
 			draw_rect(Rect2(c + Vector2(s * 0.24, s * 0.02), Vector2(s * 0.16, s * 0.3)), color)
+		"room":  # bed with a pillow
+			draw_rect(Rect2(c + Vector2(-s * 0.4, -s * 0.05), Vector2(s * 0.8, s * 0.24)), color)
+			draw_rect(Rect2(c + Vector2(-s * 0.4, -s * 0.3), Vector2(s * 0.08, s * 0.62)), color)
+			draw_rect(Rect2(c + Vector2(s * 0.34, s * 0.12), Vector2(s * 0.06, s * 0.2)), color)
+			draw_rect(Rect2(c + Vector2(-s * 0.28, -s * 0.2), Vector2(s * 0.22, s * 0.12)), color)
 		"cctv":  # camera
 			draw_rect(Rect2(c + Vector2(-s * 0.4, -s * 0.22), Vector2(s * 0.8, s * 0.5)), color)
 			draw_rect(Rect2(c + Vector2(-s * 0.18, -s * 0.34), Vector2(s * 0.3, s * 0.12)), color)

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Geo = preload("res://core/geo.gd")
 const Gadgets = preload("res://core/gadgets.gd")
+const Evidence = preload("res://core/evidence.gd")
 
 const SPOTS := ["wiretap", "cctv", "contact", "money"]
 const WHERE_SPOTS := ["wiretap", "cctv", "contact"]
@@ -70,6 +71,11 @@ var reacted_at := -10
 var sight_ok: Dictionary = {}        # stop -> sighting available (thief close on arrival)
 var events_seen: Array = []          # event card ids shown in this case
 var detector_spot := ""              # spot the lie detector exposed in this city
+var searched: Array = []             # hotel room places searched in this city (ADR-0019)
+var found: Dictionary = {}           # stop -> [evidence ids found for that leg]
+var asked: Array = []                # witness questions asked in this city
+var objection := ""                  # "" | "right" | "wrong" (this city)
+var pad_read := false                # the notepad of this city's room was found
 
 
 func _init(p_data, case_id: String, p_seed: int = 0, p_gadgets: Array = []) -> void:
@@ -278,7 +284,7 @@ func gadget_available(id: String) -> bool:
 		return false
 	match id:
 		"interpol":
-			return can_travel() and on_trail() and suggested_countries().size() > 2 and not eliminated.has(stop)
+			return can_travel() and on_trail() and (plan_at(stop).get("suggest", []) as Array).size() > 2 and not eliminated.has(stop)
 		"jet":
 			return can_travel() and not jet_armed
 		"detector":
@@ -409,6 +415,10 @@ func travel_to_pin(lat: float, lon: float) -> Dictionary:
 		misses += 1
 	current = r["city"]
 	visited.clear()
+	searched.clear()
+	asked.clear()
+	objection = ""
+	pad_read = false
 	actions_used = 0
 	action_bonus = 0
 	detector_spot = ""
@@ -738,6 +748,7 @@ func _prepare() -> void:
 	_plan_twists()
 	_plan_combos()
 	_plan_events()
+	_plan_evidence()
 
 
 ## Plan for a route: from `from_i` on (earlier entries are placeholders).
@@ -925,6 +936,11 @@ func _apply_twist(p: Dictionary, kind: String) -> void:
 ## A decoy city of this leg's shortlist with clues and a street photo ("" if none).
 func _decoy_city(p: Dictionary) -> String:
 	var target_city: String = p["cctv"]["city"] if not p["cctv"].get("double", false) else ""
+	for f in p.get("ev", {}).get("board", []):
+		var fc: Dictionary = data.cities[f["city"]]
+		if f["city"] != target_city and f["code"] != data.cities.get(target_city, {}).get("country_code", "") \
+				and f["code"] in p.get("suggest", []) and not (fc.get("clues", []) as Array).is_empty() and fc.get("street", {}).get("image") != null:
+			return f["city"]
 	var target_code: String = data.cities[target_city]["country_code"] if target_city != "" else ""
 	var codes: Array = (p.get("suggest", []) as Array).filter(func(c): return c != target_code)
 	_shuffle(codes)
@@ -1068,3 +1084,202 @@ func _trait_clue(trait_id: String, who: Dictionary) -> Dictionary:
 	var value: String = who["traits"][trait_id]
 	var clues: Array = data.traits[trait_id]["values"][value]["clues"]
 	return {"kind": "trait", "trait": trait_id, "value": value, "text": clues[rng.randi_range(0, clues.size() - 1)]}
+
+
+# ======================================================================
+# Evidence: the room, the witness, objections and the departures board (ADR-0019)
+# ======================================================================
+
+func _plan_evidence() -> void:
+	var erng := RandomNumberGenerator.new()
+	erng.seed = rng.seed ^ 0x51f15e
+	_plan_evidence_for(plan, case_def["route"], 0, erng)
+	if objective == "split":
+		var full: Array = (case_def["route"] as Array).slice(0, split_at() + 1) + (case_def["route_b"] as Array)
+		_plan_evidence_for(plan_b, full, split_at() + 1, erng)
+
+
+func _plan_evidence_for(arr: Array, r: Array, offset: int, erng: RandomNumberGenerator) -> void:
+	for k in range(arr.size()):
+		var i := offset + k
+		var p: Dictionary = arr[k]
+		if p.is_empty() or i >= r.size() - 1:
+			continue
+		var targets: Array = [r[i + 1]]
+		if p.get("split", false):
+			targets = [(case_def["route"] as Array)[i + 1], (case_def["route_b"] as Array)[0]]
+		var prefer := {}
+		for spot in ["wiretap", "contact"]:
+			var c: Dictionary = p.get(spot, {})
+			if c.get("fake", false):
+				prefer[str(data.cities[c["points_to"]]["country_code"])] = c["points_to"]
+		if p.get("cctv", {}).get("double", false):
+			prefer[str(data.cities[p["cctv"]["city"]]["country_code"])] = p["cctv"]["city"]
+		p["ev"] = Evidence.plan_leg(data, erng, case_number(), r[i], targets, p.get("suggest", []), p.get("sea", false), prefer)
+
+
+## Evidence plan of the leg you are on ({} off the trail and in the final city).
+func leg() -> Dictionary:
+	if not on_trail() or stop >= last_stop():
+		return {}
+	return plan_at(stop).get("ev", {})
+
+
+func leg_item(id: String) -> Dictionary:
+	var l := leg()
+	for it in l.get("items", []) + l.get("local", []):
+		if it["id"] == id:
+			return it
+	return {}
+
+
+func found_items() -> Array:
+	var out: Array = []
+	if leg().is_empty():
+		return out
+	for id in found.get(stop, []):
+		out.append(leg_item(id))
+	return out
+
+
+func _find(id: String) -> void:
+	var f: Array = found.get(stop, [])
+	if not id in f:
+		f.append(id)
+	found[stop] = f
+
+
+## The hotel room of this city (off the trail and in the final city: just the notepad).
+func room() -> Dictionary:
+	var l := leg()
+	if l.is_empty():
+		return {"desk": {"type": "notepad"}}
+	return l.get("room", {})
+
+
+func looks_left() -> int:
+	return Evidence.LOOKS + (1 if has_gadget("book") else 0) - searched.size()
+
+
+## Search one place of the thief's room (entering it is the "wiretap" investigation).
+## Returns {"type": "empty" | "notepad" (+ "clue") | "item" (+ "item")}.
+func search(spot: String) -> Dictionary:
+	if status != "playing" or not visited.has("wiretap") or spot in searched or looks_left() <= 0 or not spot in Evidence.ROOM_SPOTS:
+		return {}
+	searched.append(spot)
+	var c: Dictionary = room().get(spot, {})
+	match c.get("type", ""):
+		"notepad":
+			pad_read = true
+			return {"type": "notepad", "clue": visited["wiretap"]}
+		"item":
+			_find(c["id"])
+			return {"type": "item", "item": leg_item(c["id"])}
+	return {"type": "empty"}
+
+
+func questions_left() -> int:
+	return Evidence.QUESTIONS + (1 if has_gadget("book") else 0) - asked.size()
+
+
+## Ask the café witness (entering is the "contact" investigation).
+func ask(q: String) -> Dictionary:
+	if status != "playing" or not visited.has("contact") or q in asked or questions_left() <= 0 or not q in Evidence.QUESTION_IDS:
+		return {}
+	asked.append(q)
+	match q:
+		"where":
+			return {"q": q, "clue": visited["contact"]}
+		"pay":
+			var id: String = str(leg().get("witness", {}).get("pay", ""))
+			if id == "":
+				return {"q": q, "none": true}
+			_find(id)
+			return {"q": q, "item": leg_item(id)}
+		"look":
+			return {"q": q, "trait": _reveal_visible()}
+	return {}
+
+
+const VISIBLE_TRAITS := ["mark", "language", "vehicle", "hobby"]
+
+
+## Something the witness saw about the thief: the last unknown visible trait (safe before a split).
+func _reveal_visible() -> Dictionary:
+	if objective == "recover":
+		return {}
+	var order: Array = _who_order().duplicate()
+	order.reverse()
+	for t in order:
+		if t in VISIBLE_TRAITS and not known_traits.has(t):
+			var c := _trait_clue(t, data.suspects[culprit()])
+			_learn(c)
+			return c
+	return {}
+
+
+func can_object() -> bool:
+	return status == "playing" and "where" in asked and objection == "" \
+		and visited.get("contact", {}).get("kind", "") in ["dest", "fact"] and not visited["contact"].get("confessed", false)
+
+
+## Contradict the witness with a piece of evidence you found. Right (the statement was a
+## lie and the evidence rules its place out): the truth and 1 h back. Wrong: 1 h lost.
+func object(id: String) -> Dictionary:
+	if not can_object() or not id in found.get(stop, []):
+		return {}
+	var clue: Dictionary = visited["contact"]
+	var it := leg_item(id)
+	var right := false
+	if clue.get("fake", false) and data.cities.has(str(clue.get("points_to", ""))):
+		var city: String = clue["points_to"]
+		var time := ""
+		for f in leg().get("board", []):
+			if f["city"] == city:
+				time = f["time"]
+		right = not Evidence.fits_code(data, it, str(data.cities[city]["country_code"]), time)
+	if right:
+		objection = "right"
+		hours_used = maxi(0, hours_used - 1)
+		var truth := {"kind": "dest", "tier": 1, "source": "contact", "text": _tier_text(route()[stop + 1], 1), "confessed": true}
+		visited["contact"] = truth
+		return {"right": true, "clue": truth}
+	objection = "wrong"
+	hours_used += 1
+	_check_time()
+	return {"right": false}
+
+
+## Departures from here: the leg's board (cancelled decoys marked), plus the way back
+## to the last trail city when you are off the trail.
+func board() -> Array:
+	if not can_travel():
+		return []
+	var p := plan_at(stop)
+	var ev: Dictionary = p.get("ev", {})
+	var drop: Array = (eliminated.get(stop, []) as Array).duplicate()
+	if p.get("sea", false) and has_gadget("radar"):
+		var targets := _leg_targets_codes()
+		for f in ev.get("board", []):
+			if drop.size() >= 2:
+				break
+			if not f["code"] in targets and not f["code"] in drop:
+				drop.append(f["code"])
+	var out: Array = []
+	for f in ev.get("board", []):
+		if f["city"] == current:
+			continue
+		var g: Dictionary = f.duplicate()
+		g["cancelled"] = f["code"] in drop
+		out.append(g)
+	if not on_trail():
+		var back: String = route()[stop]
+		out.append({"city": back, "code": str(data.cities[back]["country_code"]), "time": "", "gate": "", "flight": "", "back": true, "cancelled": false})
+	return out
+
+
+func travel_to_city(id: String) -> Dictionary:
+	if not data.cities.has(id):
+		return {}
+	var c: Dictionary = data.cities[id]
+	return travel_to_pin(float(c["lat"]), float(c["lon"]))

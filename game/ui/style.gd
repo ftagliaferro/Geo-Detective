@@ -33,13 +33,43 @@ static func font(kind: String) -> Font:
 		"ui": ["res://assets/fonts/Inter.ttf", 450],
 		"ui_bold": ["res://assets/fonts/Inter.ttf", 650],
 		"mono": ["res://assets/fonts/JetBrainsMono.ttf", 450],
+		"script": ["res://assets/fonts/Inter.ttf", 450],
+		"script_bold": ["res://assets/fonts/Inter.ttf", 700],
 	}[kind]
 	var fv := FontVariation.new()
 	fv.base_font = load(spec[0])
 	var tag: int = TextServerManager.get_primary_interface().name_to_tag("wght")
 	fv.variation_opentype = {tag: spec[1]}
+	if kind.begins_with("script"):
+		# Only these carry the non-Latin fallbacks: fallbacks change line metrics.
+		fv.fallbacks = script_fallbacks()
 	_fonts[kind] = fv
 	return fv
+
+
+## Font kind to use for a text: the script variant when it has Arabic, Devanagari, Thai,
+## Japanese, Chinese or Korean characters (newspaper headlines).
+static func for_text(t: String, kind := "ui") -> String:
+	for i in range(t.length()):
+		var c := t.unicode_at(i)
+		if (c >= 0x0600 and c <= 0x06FF) or (c >= 0x0900 and c <= 0x0E7F) or (c >= 0x3040 and c <= 0x30FF) \
+				or (c >= 0x4E00 and c <= 0x9FFF) or (c >= 0xAC00 and c <= 0xD7AF):
+			return "script_bold" if kind in ["ui_bold", "display", "display_md"] else "script"
+	return kind
+
+
+static var _scripts: Array[Font] = []
+
+
+## Noto subsets with just the glyphs the evidence uses (Chinese, Japanese, Korean,
+## Arabic, Devanagari, Thai newspapers; ADR-0019), so every font can show them.
+static func script_fallbacks() -> Array[Font]:
+	if _scripts.is_empty():
+		for n in ["NotoSansSC", "NotoSansJP", "NotoSansKR", "NotoSansArabic", "NotoSansDevanagari", "NotoSansThai"]:
+			var f = load("res://assets/fonts/scripts/%s-sub.ttf" % n)
+			if f:
+				_scripts.append(f)
+	return _scripts
 
 
 static func box(bg: Color, radius := 16, pad := 16, border := Color.TRANSPARENT, bw := 0, shadow := true) -> StyleBoxFlat:

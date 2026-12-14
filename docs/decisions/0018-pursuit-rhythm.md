@@ -1,6 +1,6 @@
 # ADR-0018: Pursuit — length, rhythm and variety
 
-- **Status:** Accepted — 2026-12-07 (revises ADR-0017)
+- **Status:** Superseded by ADR-0019 — 2026-12-13 (accepted 2026-12-07, revised ADR-0017)
 
 ## Context
 Re-checking ADR-0017 as a player, measured with bots and the real timings (countdown, flights, set pieces):

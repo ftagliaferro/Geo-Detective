@@ -70,7 +70,16 @@ func _overlay_child() -> Node:
 
 
 func _finish_overlay(n: Node) -> void:
-	if n.has_method("debug_solve"):
+	if n.has_signal("found"):            # hotel room: a newcomer taps the places with signs
+		for sp in main.state.room():
+			n.search(sp)
+			n.debug_finish()
+		n.closed.emit()
+	elif n.has_method("present"):        # witness
+		n.ask("pay")
+		n.ask("where")
+		n.closed.emit()
+	elif n.has_method("debug_solve"):
 		n.debug_solve()
 		n.done.emit(true)
 	elif n.has_method("hit"):
@@ -127,6 +136,12 @@ func _button_by_text(text: String) -> Button:
 
 ## The player works out the destination on their own (later legs): pick it like a player.
 func _pick_destination(answer: String) -> void:
+	var pick: Button = main._find("Pick_" + answer)
+	if pick:
+		pick.pressed.emit()
+		await _frames(2)
+		main._coach_update()
+		return
 	var code: String = main.data.cities[answer]["country_code"]
 	var chip: Button = main._find("Chip_" + code)
 	if chip:
@@ -207,79 +222,11 @@ func _follow(label: String) -> int:
 	return steps
 
 
-## The first pursuit case with its hints (ADR-0017): every hint fits the screen and does
-## not cover what it points at; following them wins the case.
-func _follow_pursuit() -> int:
-	var ps = null
-	for i in range(600):
-		await process_frame
-		ps = main.find_child("PursuitScreen", true, false)
-		if ps and ps.find_child("Hint", true, false):
-			break
-	check(ps != null and ps.tutorial, "the first-time button starts the first case with hints")
-	if ps == null:
-		return 0
-	var steps := 0
-	var seen := {}
-	var vp := _vp()
-	for it in range(400):
-		await process_frame
-		if ps.run.status in ["won", "lost"]:
-			break
-		var hint: Control = ps.find_child("Hint", true, false)
-		if hint and not hint.is_queued_for_deletion() and not seen.has(ps._hint_step):
-			await _frames(3)
-			if not is_instance_valid(hint) or hint.is_queued_for_deletion():
-				continue
-			var step: String = ps._hint_step
-			seen[step] = true
-			steps += 1
-			var br := hint.get_global_rect()
-			check(br.position.x >= -1 and br.end.x <= vp.x + 1 and br.position.y >= -1 and br.end.y <= vp.y + 1, "hint %s fits the screen (%s in %s)" % [step, br, vp])
-			if ps._hint_target and is_instance_valid(ps._hint_target):
-				var tr: Rect2 = ps._hint_target.get_global_rect()
-				check(not br.intersects(tr.grow(-4)), "hint %s does not cover its target (%s / %s)" % [step, br, tr])
-			await _shot("pursuit_" + step)
-			var ok: Button = hint.find_child("HintOk", true, false)
-			if ok:
-				ok.pressed.emit()
-				await _frames(2)
-			continue
-		if ps.debug_busy():
-			var mg = ps.find_child("SightingGame", true, false)
-			if mg and not mg.is_queued_for_deletion():
-				for k in range(3):
-					mg.hit()
-				await _frames(4)
-			var ch = ps.find_child("ActionChase", true, false)
-			if ch and not ch.is_queued_for_deletion() and ch.running:
-				ch._end(true)
-				await _frames(4)
-			continue
-		if ps.run.status == "arrest":
-			var cb: Button = ps.find_child("Suspect_" + ps.run.culprit, true, false)
-			if cb:
-				cb.pressed.emit()
-			continue
-		if ps.run.status == "playing" and ps.run.t > 1.0:
-			var b: Button = ps.debug_option(true)
-			if b:
-				b.pressed.emit()
-	for i in range(3000):
-		await process_frame
-		if main.screen == "presults":
-			break
-	check(seen.has("cards") and seen.has("options") and seen.has("arrest"), "the guide showed its hints (%s)" % [seen.keys()])
-	return steps
-
-
 func _run() -> void:
 	await process_frame
 	main.progress.path = "user://tutorial_flow_progress.json"
 	main.progress.stars = {}
 	main.progress.flags = {}
-	main.progress.pstars = {}
-	main.progress.pbest = {}
 	main.show_menu()
 	await _frames(3)
 	var ft: Button = main._find("FirstTimeButton")
@@ -287,9 +234,10 @@ func _run() -> void:
 	if ft:
 		ft.pressed.emit()
 	await _frames(3)
-	var n := await _follow_pursuit()
-	check(main.prun != null and main.prun.status == "won", "guided case won (status %s)" % (main.prun.status if main.prun else "?"))
-	check(main.progress.flag("pursuit_tutorial_done"), "guide marked as done")
+	check(main.tutorial == "detective", "first-time button starts the guided case")
+	var n := await _follow("detective")
+	check(main.state != null and main.state.status == "won", "guided case won (status %s)" % (main.state.status if main.state else "?"))
+	check(main.progress.flag("tutorial_detective_done"), "guide marked as done")
 	main.show_menu()
 	await _frames(3)
 	check(main._find("FirstTimeButton") == null, "first-time card gone after the guide")
@@ -306,11 +254,11 @@ func _run() -> void:
 	var m := await _follow("fugitive")
 	check(main.esc != null and main.esc.status == "escaped", "guided escape won (status %s)" % (main.esc.status if main.esc else "?"))
 	check(main.progress.flag("tutorial_fugitive_done"), "fugitive guide marked as done")
-	# A second case has no guide
-	main.start_pursuit("case", "case_02")
-	await _frames(30)
-	var ps2 = main.find_child("PursuitScreen", true, false)
-	check(ps2 != null and not ps2.tutorial and ps2.find_child("Hint", true, false) == null, "no guide after the first case")
+	# A second detective case has no guide
+	main.current_case = "case_02"
+	main._start_case()
+	await _frames(3)
+	check(main.tutorial == "" and not main.coach.visible, "no guide after the first case")
 	print("Tutorial%s: %d detective steps, %d fugitive steps, %d checks, %d failed%s" % [
 		" (%dx%d)" % [phone_size.x, phone_size.y] if phone_size != Vector2i.ZERO else "", n, m, checks, failures,
 		", %d screenshots" % shots if shots > 0 else ""])
