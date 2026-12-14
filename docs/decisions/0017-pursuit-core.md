@@ -1,6 +1,6 @@
 # ADR-0017: New core — "Persecución" (fast, real-time pursuit)
 
-- **Status:** Accepted — 2026-12-07
+- **Status:** Superseded by ADR-0019 — 2026-12-13 (accepted 2026-12-07)
 
 ## Context
 Owner's verdict after playing: the game is not fun. Asked what bores them, they ticked every option: too much text to read, no tension, guessing is either trivial or luck, everything repeats. Targets they chose: casual teens/adults, **2–4 minute cases**, portrait one-thumb play, geography as half of the fun (recognising clues fast) and half action, rebuild the core (the current detective loop is replaced), hooks: records and stars, daily case, collection, endless mode. Fugitive mode stays as it is for now and is rebuilt on this engine later.

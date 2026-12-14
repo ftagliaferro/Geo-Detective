@@ -14,9 +14,12 @@ extends SceneTree
 
 const Geo = preload("res://core/geo.gd")
 const CaseState = preload("res://core/case_state.gd")
+const Evidence = preload("res://core/evidence.gd")
 
 var main
 var checks := 0
+var objections := 0
+var boards_solved := 0
 var failures := 0
 var _missing := RegEx.new()
 var _placeholder := RegEx.new()
@@ -71,6 +74,13 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+func _flight_time(city: String) -> String:
+	for f in main.state.leg().get("board", []):
+		if f["city"] == city:
+			return f["time"]
+	return ""
+
+
 func _overlay_child() -> Node:
 	for i in range(main.overlay_center.get_child_count() - 1, -1, -1):
 		var n: Node = main.overlay_center.get_child(i)
@@ -80,7 +90,25 @@ func _overlay_child() -> Node:
 
 
 func _finish_overlay(n: Node) -> void:
-	if n.has_method("debug_solve"):        # clue reveal mini-games
+	if n.has_signal("found"):                # hotel room: search every place that hides something
+		for sp in main.state.room():
+			n.search(sp)
+			n.debug_finish()
+		n.closed.emit()
+	elif n.has_method("present"):          # witness: how they paid + where; catch a lie
+		n.ask("pay")
+		n.ask("where")
+		var st = main.state
+		if st.can_object() and st.visited["contact"].get("fake", false):
+			var pts: String = st.visited["contact"]["points_to"]
+			for it in st.found_items():
+				if not Evidence.fits_code(main.data, it, main.data.cities[pts]["country_code"], _flight_time(pts)):
+					n._show_objection()
+					n.present(it["id"])
+					objections += 1
+					break
+		n.closed.emit()
+	elif n.has_method("debug_solve"):        # clue reveal mini-games
 		n.debug_solve()
 		n.done.emit(true)
 	elif n.has_method("hit"):              # sighting / checkpoint
@@ -276,22 +304,28 @@ func _check_fits(label: String) -> void:
 ## a tap on the same button presses it. Simulates the browser's touch + emulated mouse.
 func _touch_check() -> void:
 	var label := "touch (finger id %d)" % touch_index
-	main.show_cases()   # a long page of case cards (buttons) on phones
+	main.current_case = "case_02"   # no guide: nothing floats over the page
+	main._start_case()
+	await _settle(label + " story")
+	main._accept_case()
+	await _wait_screen(label, ["city"])
 	await _frames(6)
+	if main.coach.visible and main.coach._ok.visible:
+		main.coach._ok.pressed.emit()   # a first-time tip: the player taps "Got it"
+		await _frames(3)
 	var sc: ScrollContainer = main.body.find_child("PageScroll", true, false)
-	check(sc != null, "%s: the case list scrolls on phones" % label)
+	check(sc != null, "%s: city page scrolls on phones" % label)
 	if sc == null:
 		return
-	var cards: Array = sc.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not b.disabled and b.size.y > 80)
-	check(cards.size() >= 2, "%s: playable case cards found" % label)
-	if cards.is_empty():
+	var btn := main._find("Investigate_money") as Button
+	check(btn != null, "%s: investigate button found" % label)
+	if btn == null:
 		return
-	var btn: Button = cards[-1]
-	# Put the card in the upper part of the screen, with room left to scroll down.
+	# Put the button in the upper part of the screen, with room left to scroll down.
 	sc.scroll_vertical = maxi(0, sc.scroll_vertical + int(btn.get_global_rect().position.y - sc.get_global_rect().position.y) - 40)
 	await _frames(3)
 	var p: Vector2 = btn.get_global_rect().get_center()
-	check(sc.get_global_rect().has_point(p), "%s: card on screen at %s" % [label, p])
+	check(sc.get_global_rect().has_point(p), "%s: button on screen at %s" % [label, p])
 	var before := sc.scroll_vertical
 	_touch(p, true)
 	for k in range(1, 9):
@@ -301,19 +335,20 @@ func _touch_check() -> void:
 	_touch(p + Vector2(0, 96), false)
 	await _frames(4)
 	check(sc.scroll_vertical < before - 40, "%s: drag scrolled the page (%d -> %d)" % [label, before, sc.scroll_vertical])
-	check(main.screen == "cases", "%s: drag did not press the card" % label)
+	check(not main.overlay.visible and not main.busy, "%s: drag did not press the button" % label)
 	await _frames(30)   # let any fling settle
-	sc.scroll_vertical = maxi(0, sc.scroll_vertical + int(btn.get_global_rect().position.y - sc.get_global_rect().position.y) - 40)
+	var b2 := main._find("Investigate_money") as Button
+	sc.scroll_vertical = maxi(0, sc.scroll_vertical + int(b2.get_global_rect().position.y - sc.get_global_rect().position.y) - 40)
 	await _frames(3)
-	var q: Vector2 = btn.get_global_rect().get_center()
-	check(sc.get_global_rect().has_point(q), "%s: card on screen for the tap at %s" % [label, q])
+	var q: Vector2 = b2.get_global_rect().get_center()
+	check(sc.get_global_rect().has_point(q), "%s: button on screen for the tap at %s" % [label, q])
 	_touch(q, true)
 	await process_frame
 	_touch(q, false)
 	await _frames(3)
-	check(main.screen == "pursuit", "%s: a tap opens the case (%s)" % [label, main.screen])
-	main.show_menu()
-	await _frames(3)
+	check(main.overlay.visible, "%s: a tap presses the button" % label)
+	await _settle("touch tap")
+	check(main.state.visited.has("money"), "%s: tap investigated" % label)
 
 
 func _push(ev: InputEvent) -> void:
@@ -361,7 +396,8 @@ func _country_name(code: String) -> String:
 
 
 func _fly_button() -> Button:
-	return _button(main.loc.s("fly_here"))
+	var b := main._find("FlyButton") as Button
+	return b if b else _button(main.loc.s("fly_here"))
 
 
 ## On a travel screen: press every chip and city button; check what each would do.
@@ -420,10 +456,50 @@ func _ui_plan(st, i: int) -> Array:
 		if c.get("kind") == "dest" and not c.get("fake", false) and not st.is_burned(spot):
 			if best == "" or int(c["tier"]) < int(st.peek(best)["tier"]):
 				best = spot
-	var out: Array = [best if best != "" else "wiretap", "money"]
+	var out: Array = ["wiretap", "money"]
+	if i % 2 == 1:
+		out.append("contact")
 	if i % 3 == 2:
 		out.append("cctv")
 	return out.filter(func(sp): return not st.is_burned(sp))
+
+
+## Departures board: the evidence found here fits the real flight (and, from case 4, a
+## careful reader can rule out the rest); pick it, check the almanac, cross out a decoy.
+func _board_pick(label: String, target: String, also: Array) -> void:
+	var st = main.state
+	var flights: Array = st.board()
+	var tf: Array = flights.filter(func(f): return f["city"] == target)
+	check(tf.size() == 1, "%s: the destination is on the board" % label)
+	if tf.is_empty():
+		return
+	var real: Array = st.found_items().filter(func(it): return not it.get("local", false))
+	for it in real:
+		check(Evidence.fits_flight(main.data, it, tf[0]), "%s: evidence %s fits the real flight" % [label, it["id"]])
+	var planned: Array = (st.leg().get("items", []) as Array).map(func(it): return it["id"])
+	var got_all: bool = planned.all(func(id): return real.any(func(it): return it["id"] == id))
+	if not st.is_split_city() and not real.is_empty() and got_all:
+		var fit: Array = flights.filter(func(f): return not f["cancelled"] and real.all(func(it): return Evidence.fits_flight(main.data, it, f)))
+		check(fit.size() == 1, "%s: everything found narrows it to one flight (%d)" % [label, fit.size()])
+		boards_solved += 1
+	check(main._find("FoundHere") != null and main._find("Almanac") != null, "%s: evidence and almanac panels" % label)
+	var decoys: Array = flights.filter(func(f): return f["city"] != target and not f["city"] in also and not f["cancelled"] and not f.get("back", false))
+	if not decoys.is_empty():
+		var x := main._find("Strike_" + str(decoys[0]["city"])) as Button
+		check(x != null, "%s: cross-out button" % label)
+		if x:
+			x.pressed.emit()
+			await process_frame
+			check(main.board_struck.get(decoys[0]["city"], false), "%s: decoy crossed out" % label)
+	var pick := main._find("Pick_" + target) as Button
+	check(pick != null and not pick.disabled, "%s: flight to %s can be picked" % [label, target])
+	if pick == null:
+		return
+	pick.pressed.emit()
+	await process_frame
+	var cname: String = _country_name(str(tf[0]["code"]))
+	check(_all("Label").any(func(l): return l.text == cname and l.is_visible_in_tree()), "%s: almanac shows %s" % [label, cname])
+	await _scan(label + " board")
 
 
 func _play_case(cid: String, take_b := false) -> void:
@@ -470,16 +546,11 @@ func _play_case(cid: String, take_b := false) -> void:
 			also = [b] if not take_b else [target]
 			if take_b:
 				target = b
-		var codes: Array = st.suggested_countries()
-		if st.is_sea_leg() and codes.is_empty():
-			# By sea: no shortlist; the player finds the city on the globe.
-			var tc: Dictionary = main.data.cities[target]
-			main.pin = Vector2(tc["lat"], tc["lon"])
-			main.show_travel()
-			await process_frame
-		else:
-			await _check_chips(label, codes, st.current, target, false, also)
-		_press(label, main.loc.s("fly_here"))
+		await _board_pick(label, target, also)
+		var fb := _fly_button()
+		check(fb != null and not fb.disabled, "%s: can board the flight" % label)
+		if fb:
+			fb.pressed.emit()
 		await _wait_screen(label + " flight", ["city", "results"])
 		check(main.last_flight.get("hit", false), "%s: flight hit the trail" % label)
 		i += 1
@@ -590,46 +661,35 @@ func _wrong_chip_recovers() -> void:
 	main._start_case()
 	main._accept_case()
 	await _wait_screen("recover", ["city"])
+	await _settle("recover start")
 	var st = main.state
 	main.show_travel()
 	await process_frame
-	var target_code: String = main.data.cities[st.route()[1]]["country_code"]
+	var target: String = st.route()[1]
 	var decoy := ""
-	for c in st.suggested_countries():
-		if c != target_code:
-			decoy = c
-	_button(_country_name(decoy)).pressed.emit()
+	for f in st.board():
+		if f["city"] != target and not f["cancelled"]:
+			decoy = f["city"]
+	(main._find("Pick_" + decoy) as Button).pressed.emit()
 	await process_frame
-	var p: Vector2 = main.pin
-	var expected: String = main._city_at(p)
-	var city_btns: Array = main.data.cities.keys().filter(func(id): return main.data.cities[id]["country_code"] == decoy)
-	if city_btns.size() > 1:
-		_button(_city_name(city_btns[0])).pressed.emit()
-		await process_frame
-		expected = city_btns[0]
-	_press("recover", main.loc.s("fly_here"))
+	_fly_button().pressed.emit()
 	await _wait_screen("recover flight", ["city"])
-	check(st.current == expected and main.data.cities[st.current]["country_code"] == decoy, "recover: landed in the decoy country (%s)" % st.current)
+	check(st.current == decoy, "recover: landed where the decoy flight went (%s)" % st.current)
 	check(not st.on_trail(), "recover: off the trail after a decoy")
 	await _scan("recover cold city")
 	main.show_travel()
 	await process_frame
-	var back: Dictionary = main.data.cities[st.route()[1]]
-	main.pin = Vector2(back["lat"], back["lon"])
-	main.show_travel()
+	check(main._find("Pick_" + st.route()[0]) != null, "recover: a flight back to the last city")
+	check(main._find("Pick_" + decoy) == null, "recover: no flight to where you are")
+	(main._find("Pick_" + target) as Button).pressed.emit()
 	await process_frame
-	_press("recover", main.loc.s("fly_here"))
+	_fly_button().pressed.emit()
 	await _wait_screen("recover flight 2", ["city"])
-	check(st.on_trail() and st.current == st.route()[1], "recover: back on the trail")
-	# Pin on the city you are in: flying is blocked with a clear message.
-	var here: Dictionary = main.data.cities[st.current]
-	main.pin = Vector2(here["lat"], here["lon"])
+	check(st.on_trail() and st.current == target, "recover: straight back on the trail")
 	main.show_travel()
 	await process_frame
 	var fly := _fly_button()
-	check(fly != null and fly.disabled, "pin on current city disables flying")
-	check(_all("Label").any(func(l): return l.text == main.loc.s("pin_here", {"city": _city_name(st.current)})), "pin on current city explains why")
-	main.pin = Vector2.INF
+	check(fly != null and fly.disabled, "no flight picked: boarding is disabled")
 
 
 ## First-time tips and story scenes: a tip shows on the screen that asked for it, is
@@ -692,13 +752,21 @@ func _run() -> void:
 	await _scan("menu")
 	main.show_howto()
 	await _scan("howto")
-	# The detective game is the pursuit (ADR-0017): tests/pursuit_flows.gd plays it.
-	main.progress.pstars = {"case_01": 3, "case_02": 2, "case_03": 1, "case_04": 1}
+	var cases: Array = main.data.cases.keys()
+	cases.sort()
+	for cid in cases:
+		seed(hash(cid))
+		await _play_case(cid)
+		if main.data.cases[cid].get("objective") == "split":
+			seed(hash(cid) + 1)
+			await _play_case(cid, true)
 	var escapes: Array = main.data.escapes.keys()
 	escapes.sort()
 	for eid in escapes:
 		seed(hash(eid))
 		await _play_escape(eid)
+	await _wrong_chip_recovers()
+	await _tips_and_story()
 	if phone_size != Vector2i.ZERO:
 		for id in [0, 1837465291]:   # Android-style, then iOS-style finger id
 			touch_index = id
@@ -709,5 +777,6 @@ func _run() -> void:
 		print("PC one-screen check: %d screens checked, %d kinds too big" % [_one_screen_seen, _one_screen_bad.size()])
 		for k in _one_screen_bad:
 			print("  TOO BIG: %s -> %s" % [k, _one_screen_bad[k]])
+	print("boards solved by evidence: %d, objections won: %d" % [boards_solved, objections])
 	print("UI flows%s: %d checks, %d failed, screens scanned: %s" % [" (%dx%d)" % [phone_size.x, phone_size.y] if phone_size != Vector2i.ZERO else "", checks, failures, _scanned.keys().size()])
 	quit(1 if failures > 0 else 0)

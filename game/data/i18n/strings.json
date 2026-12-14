@@ -33,8 +33,8 @@
       "en": "Start"
     },
     "you_are_in": {
-      "es": "Estás en {city}, {country}.",
-      "en": "You are in {city}, {country}."
+      "es": "Estás en {country} ({facts}): lo que sea de acá no te dice adónde fue.",
+      "en": "You're in {country} ({facts}): anything from here won't tell you where they went."
     },
     "spot_cost": {
       "es": "(2 h)",
@@ -149,8 +149,8 @@
       "en": "Advertisement (AdMob banner slot)"
     },
     "spot_wiretap": {
-      "es": "Escuchas telefónicas",
-      "en": "Wiretap"
+      "es": "Habitación del sospechoso",
+      "en": "The suspect's room"
     },
     "spot_money": {
       "es": "Rastro de dinero",
@@ -385,8 +385,8 @@
       "en": "NEXT STEP"
     },
     "step_investigate": {
-      "es": "Elegí qué investigar: te alcanza para dos lugares antes de que se enfríe el rastro. Escuchas, cámaras y café dicen A DÓNDE fue; la casa de cambio, QUIÉN es.",
-      "en": "Choose what to investigate: you have time for two places before the trail cools. Wiretap, cameras and café say WHERE they went; the exchange office, WHO it is."
+      "es": "Elegí qué investigar: te alcanza para dos lugares antes de que se enfríe el rastro. La habitación, el testigo y las cámaras te dicen A DÓNDE fue; la casa de cambio, QUIÉN es.",
+      "en": "Choose what to investigate: you have time for two places before the trail cools. The room, the witness and the cameras say WHERE they went; the exchange office, WHO it is."
     },
     "step_travel": {
       "es": "¿Ya sabés a dónde fue? Tocá «Viajar». Si dudás, investigá otro lugar (con el rastro frío cuesta más).",
@@ -485,20 +485,20 @@
       "en": "WHO IS IT?"
     },
     "spot_contact": {
-      "es": "Contacto local",
-      "en": "Local contact"
+      "es": "Testigo",
+      "en": "Witness"
     },
     "desc_wiretap": {
-      "es": "Llamadas interceptadas del sospechoso. Suelen nombrar lugares, monedas o costumbres del destino.",
-      "en": "The suspect's intercepted calls. They often mention places, currencies or customs of the destination."
+      "es": "La habitación donde durmió. Tenés pocas miradas: buscá lo que esté fuera de lugar.",
+      "en": "The room where they slept. You have few looks: search what's out of place."
     },
     "desc_cctv": {
       "es": "Una cámara de seguridad del próximo destino. Mirá carteles, patentes y de qué lado manejan.",
       "en": "Security footage from the next destination. Look at signs, number plates and which side they drive on."
     },
     "desc_contact": {
-      "es": "Un informante de la zona. Cobra más, pero cuenta lo que vio desde otro ángulo.",
-      "en": "A local informant. Costs more, but tells what they saw from another angle."
+      "es": "Alguien que lo vio. Te contesta dos preguntas: elegí bien.",
+      "en": "Someone who saw them. Answers two questions: choose well."
     },
     "desc_money": {
       "es": "Pagos y recibos del ladrón. Dicen QUIÉN es (pelo, vehículo, pasatiempo…), no a dónde fue.",
@@ -1101,12 +1101,12 @@
       "en": "A thief has just pulled off a heist and is fleeing from city to city. Your job: follow and catch them before your hours run out. Tap “{accept}”."
     },
     "tut_investigate": {
-      "es": "Estás en {city}, donde fue el robo; el ladrón ya se fue. Cada lugar del mapa es una fuente de pistas. Te alcanza para DOS investigaciones por ciudad antes de que se enfríe el rastro. Empezá por «{place}»: tiene la pista más clara.",
-      "en": "You are in {city}, where the heist happened; the thief has already left. Each place on the map is a source of clues. You have time for TWO investigations per city before the trail cools. Start with “{place}”: it has the clearest clue."
+      "es": "Estás en {city}, donde fue el robo; el ladrón ya se fue. Cada lugar del mapa es una fuente de pistas y te alcanza para DOS por ciudad antes de que se enfríe el rastro. Empezá por «{place}»: la habitación donde durmió.",
+      "en": "You are in {city}, where the heist happened; the thief has already left. Each place on the map is a source of clues and you have time for TWO per city before the trail cools. Start with «{place}»: the room where they slept."
     },
     "tut_investigate_again": {
-      "es": "Igual que antes: investigá «{place}» para saber a dónde fue ahora.",
-      "en": "Same as before: investigate “{place}” to find out where they went next."
+      "es": "Igual que antes: revisá «{place}» para saber a dónde fue ahora.",
+      "en": "Same as before: search «{place}» to find out where they went now."
     },
     "tut_clue": {
       "es": "La pista dice: «{clue}». Eso es {city}, en {country}: ¡ahí fue el ladrón! Las pistas hablan de monumentos, comidas, idiomas o monedas del próximo destino.",
@@ -1173,8 +1173,8 @@
       "en": "Wrong city: there are no clues about the thief here (and you lost hours). Tap “{travel}” and go back to {city}, or try another country."
     },
     "tut_miss_travel": {
-      "es": "Volvé a {city} (en {country}) o elegí otro país que coincida con las pistas.",
-      "en": "Go back to {city} (in {country}) or pick another country that matches the clues."
+      "es": "Volvé a {city} (en {country}): tocá ese vuelo.",
+      "en": "Go back to {city} (in {country}): tap that flight."
     },
     "tut_final": {
       "es": "¡Última ciudad! El ladrón se esconde acá. Para arrestarlo necesitás una orden de captura con su nombre. En esta ciudad todas las pistas dicen QUIÉN es.",
@@ -1733,8 +1733,8 @@
       "en": "At the top you can see the thief's lead. Spend little time per city and you'll catch up, but when you get close, they react."
     },
     "tip_forged": {
-      "es": "Era una pista falsa: los Santos de Papel falsifican documentos. Confirmá con una segunda fuente; las cámaras nunca mienten.",
-      "en": "That was a forged clue: the Paper Saints fake documents. Confirm with a second source; cameras never lie."
+      "es": "Era una pista falsa: los Santos de Papel compran testigos. Cuando algo no coincide con tus pruebas, objetá.",
+      "en": "That was a false clue: the Paper Saints buy witnesses. When something doesn't match your evidence, object."
     },
     "tip_double": {
       "es": "La foto era de un doble: las Manos de Terciopelo los usan. En sus casos, confiá en las pistas escritas.",
@@ -1745,8 +1745,8 @@
       "en": "Zero Signal interference: some words are blacked out. Decrypt it for 1 h or trust another source."
     },
     "tip_sea": {
-      "es": "Este tramo es en barco y el analista no ve nada. Buscá la ciudad en el globo: el margen del pin es generoso.",
-      "en": "This leg is by sea and the analyst can't see a thing. Find the city on the globe: the pin margin is generous."
+      "es": "Este tramo es en barco: en el puerto salen más barcos que aviones. Mismo método: compará tus pruebas con el almanaque.",
+      "en": "This leg is by sea: more ships leave the harbour than planes. Same method: compare your evidence with the almanac."
     },
     "tip_combo": {
       "es": "Media pista: sola no alcanza. Combinala con la otra media pista de esta ciudad para saber cuál de los países es.",
@@ -2207,6 +2207,422 @@
     "r_stats2": {
       "es": "{p} perfectos · lo alcanzaste {c} veces",
       "en": "{p} perfect · caught up {c} times"
+    },
+    "room_title": {
+      "es": "Habitación del sospechoso",
+      "en": "The suspect's room"
+    },
+    "room_looks_one": {
+      "es": "Te queda 1 mirada. Buscá lo que esté fuera de lugar.",
+      "en": "1 look left. Look for what's out of place."
+    },
+    "witness_left_one": {
+      "es": "Te va a contestar 1 pregunta más. Elegí bien.",
+      "en": "Will answer 1 more question. Choose well."
+    },
+    "room_looks": {
+      "es": "Te quedan {n} miradas. Buscá lo que esté fuera de lugar.",
+      "en": "{n} looks left. Look for what's out of place."
+    },
+    "room_no_looks": {
+      "es": "No te quedan miradas en esta habitación.",
+      "en": "No looks left in this room."
+    },
+    "room_hint": {
+      "es": "Tocá un mueble para revisarlo. Cada lugar que revisás gasta una mirada: fijate bien antes.",
+      "en": "Tap a piece of furniture to search it. Every place you search uses a look: look closely first."
+    },
+    "room_leave": {
+      "es": "Salir de la habitación",
+      "en": "Leave the room"
+    },
+    "room_spot_bed": {
+      "es": "Cama",
+      "en": "Bed"
+    },
+    "room_spot_pillow": {
+      "es": "Almohada",
+      "en": "Pillow"
+    },
+    "room_spot_nightstand": {
+      "es": "Mesa de luz",
+      "en": "Nightstand"
+    },
+    "room_spot_desk": {
+      "es": "Escritorio",
+      "en": "Desk"
+    },
+    "room_spot_bin": {
+      "es": "Tacho de basura",
+      "en": "Bin"
+    },
+    "room_spot_suitcase": {
+      "es": "Valija",
+      "en": "Suitcase"
+    },
+    "room_spot_wardrobe": {
+      "es": "Placard",
+      "en": "Wardrobe"
+    },
+    "room_spot_coat": {
+      "es": "Saco colgado",
+      "en": "Hanging coat"
+    },
+    "room_spot_bathroom": {
+      "es": "Baño",
+      "en": "Bathroom"
+    },
+    "room_spot_safe": {
+      "es": "Caja fuerte",
+      "en": "Safe"
+    },
+    "room_empty_0": {
+      "es": "Nada. Solo cosas del hotel.",
+      "en": "Nothing. Just hotel things."
+    },
+    "room_empty_1": {
+      "es": "Vacío.",
+      "en": "Empty."
+    },
+    "room_empty_2": {
+      "es": "Nada que sirva.",
+      "en": "Nothing useful."
+    },
+    "room_rub": {
+      "es": "Una libreta: arrancaron la hoja de arriba, pero quedó marcada. Frotá el lápiz sobre la hoja (arrastrá el dedo o el mouse) para leerla.",
+      "en": "A notepad: the top page was torn off, but it left marks. Rub the pencil over the page (drag your finger or the mouse) to read it."
+    },
+    "room_pad_blank": {
+      "es": "(la hoja está en blanco)",
+      "en": "(the page is blank)"
+    },
+    "room_row": {
+      "es": "Encontraste {n} cosas · te quedan {l} miradas",
+      "en": "Found {n} things · {l} looks left"
+    },
+    "room_again": {
+      "es": "Volver a la habitación",
+      "en": "Back to the room"
+    },
+    "witness_role_0": {
+      "es": "Mozo del café",
+      "en": "Café waiter"
+    },
+    "witness_role_1": {
+      "es": "Cliente de siempre",
+      "en": "Regular customer"
+    },
+    "witness_role_2": {
+      "es": "Vendedora de diarios",
+      "en": "Newspaper seller"
+    },
+    "witness_role_3": {
+      "es": "Taxista",
+      "en": "Taxi driver"
+    },
+    "witness_where": {
+      "es": "Vio al sospechoso en {city}",
+      "en": "Saw the suspect in {city}"
+    },
+    "witness_left": {
+      "es": "Te va a contestar {n} preguntas más. Elegí bien.",
+      "en": "Will answer {n} more questions. Choose well."
+    },
+    "witness_none_left": {
+      "es": "No quiere hablar más.",
+      "en": "Doesn't want to talk any more."
+    },
+    "witness_hello": {
+      "es": "—¿Ese? Sí, estuvo acá. ¿Qué querés saber? No tengo todo el día.",
+      "en": "—That one? Yes, they were here. What do you want to know? I haven't got all day."
+    },
+    "witness_q_where": {
+      "es": "¿Dijo adónde iba?",
+      "en": "Did they say where they were going?"
+    },
+    "witness_q_where_final": {
+      "es": "¿Qué sabés del sospechoso?",
+      "en": "What do you know about the suspect?"
+    },
+    "witness_q_pay": {
+      "es": "¿Cómo pagó?",
+      "en": "How did they pay?"
+    },
+    "witness_q_look": {
+      "es": "¿Cómo era?",
+      "en": "What did they look like?"
+    },
+    "witness_a_where": {
+      "es": "—Escuché esto: {text}",
+      "en": "—I heard this: {text}"
+    },
+    "witness_a_nothing": {
+      "es": "—No dijo nada. Ni siquiera sé si era tu sospechoso.",
+      "en": "—They said nothing. I'm not even sure it was your suspect."
+    },
+    "witness_a_card": {
+      "es": "—Con tarjeta. No me fijé en nada.",
+      "en": "—By card. I didn't notice anything."
+    },
+    "witness_a_pay": {
+      "es": "—En efectivo. Se le cayó esto:",
+      "en": "—Cash. They dropped this:"
+    },
+    "witness_a_look": {
+      "es": "—Me acuerdo bien: {what}.",
+      "en": "—I remember it well: {what}."
+    },
+    "witness_a_look_none": {
+      "es": "—No me fijé en nada especial.",
+      "en": "—I didn't notice anything special."
+    },
+    "witness_object": {
+      "es": "¡Objeción! Eso no cierra",
+      "en": "Objection! That doesn't add up"
+    },
+    "witness_object_none": {
+      "es": "Para objetar necesitás una prueba encontrada en esta ciudad.",
+      "en": "To object you need a piece of evidence found in this city."
+    },
+    "witness_object_pick": {
+      "es": "¿Qué prueba contradice lo que dijo?",
+      "en": "Which piece of evidence contradicts what they said?"
+    },
+    "witness_confess": {
+      "es": "—Está bien, está bien... Me pagó para decir eso. La verdad: {text} (recuperás 1 h)",
+      "en": "—Alright, alright... They paid me to say that. The truth: {text} (1 h back)"
+    },
+    "witness_object_wrong": {
+      "es": "—¿Y eso qué tiene que ver? (perdiste 1 h)",
+      "en": "—What's that got to do with it? (1 h lost)"
+    },
+    "witness_leave": {
+      "es": "Despedirse",
+      "en": "Say goodbye"
+    },
+    "witness_row": {
+      "es": "Le hiciste {n} preguntas · te quedan {l}",
+      "en": "Asked {n} questions · {l} left"
+    },
+    "witness_again": {
+      "es": "Seguir hablando",
+      "en": "Keep talking"
+    },
+    "seen_mark": {
+      "es": "tenía {v}",
+      "en": "they had: {v}"
+    },
+    "seen_language": {
+      "es": "hablaba en {v} por teléfono",
+      "en": "they spoke {v} on the phone"
+    },
+    "seen_vehicle": {
+      "es": "se fue en {v}",
+      "en": "they left by {v}"
+    },
+    "seen_hobby": {
+      "es": "llevaba cosas de {v}",
+      "en": "they carried {v} gear"
+    },
+    "ev_bill": {
+      "es": "Billete: {sym} {n}",
+      "en": "Banknote: {sym} {n}"
+    },
+    "ev_paper": {
+      "es": "Diario: «{t}»",
+      "en": "Newspaper: «{t}»"
+    },
+    "ev_guide": {
+      "es": "Guía de viaje: {c}",
+      "en": "Travel guide: {c}"
+    },
+    "ev_guide_title": {
+      "es": "Guía de viaje",
+      "en": "Travel guide"
+    },
+    "ev_rental": {
+      "es": "Contrato de alquiler: auto con volante a la {side}",
+      "en": "Car rental: steering wheel on the {side}"
+    },
+    "ev_rental_title": {
+      "es": "Alquiler de autos",
+      "en": "Car rental"
+    },
+    "ev_rental_car": {
+      "es": "Auto chico, 7 días",
+      "en": "Small car, 7 days"
+    },
+    "ev_wheel_right": {
+      "es": "Volante a la derecha",
+      "en": "Wheel on the right"
+    },
+    "ev_wheel_left": {
+      "es": "Volante a la izquierda",
+      "en": "Wheel on the left"
+    },
+    "side_right": {
+      "es": "derecha",
+      "en": "right"
+    },
+    "side_left": {
+      "es": "izquierda",
+      "en": "left"
+    },
+    "ev_receipt_title": {
+      "es": "Ticket de compra",
+      "en": "Shop receipt"
+    },
+    "ev_receipt_date": {
+      "es": "Fecha: 3 de julio",
+      "en": "Date: 3 July"
+    },
+    "ev_receipt_winter": {
+      "es": "Abrigo de lana, Guantes, Gorro",
+      "en": "Wool coat, Gloves, Beanie"
+    },
+    "ev_receipt_summer": {
+      "es": "Malla, Protector solar, Ojotas",
+      "en": "Swimsuit, Sunscreen, Flip-flops"
+    },
+    "ev_receipt_winter_line": {
+      "es": "Ticket: abrigo y guantes, comprados en julio",
+      "en": "Receipt: coat and gloves, bought in July"
+    },
+    "ev_receipt_summer_line": {
+      "es": "Ticket: malla y protector solar, comprados en julio",
+      "en": "Receipt: swimsuit and sunscreen, bought in July"
+    },
+    "ev_sticker": {
+      "es": "Calcomanía con una bandera",
+      "en": "Sticker with a flag"
+    },
+    "ev_ticket": {
+      "es": "Pasaje roto: sale {t}, puerta {g}",
+      "en": "Torn boarding pass: leaves {t}, gate {g}"
+    },
+    "ev_ticket_time": {
+      "es": "Sale",
+      "en": "Departs"
+    },
+    "ev_ticket_gate": {
+      "es": "Puerta",
+      "en": "Gate"
+    },
+    "board_title": {
+      "es": "Salidas — {city}",
+      "en": "Departures — {city}"
+    },
+    "board_title_sea": {
+      "es": "Salidas en barco — {city}",
+      "en": "Departures by boat — {city}"
+    },
+    "board_help": {
+      "es": "Uno de estos es el del sospechoso. Compará tus pruebas con el almanaque de cada destino y tachá (✕) los que no coinciden.",
+      "en": "One of these is the suspect's. Compare your evidence with each destination's almanac and cross out (✕) the ones that don't match."
+    },
+    "board_back": {
+      "es": "↩ Volver a {city}",
+      "en": "↩ Back to {city}"
+    },
+    "board_cancelled": {
+      "es": "CANCELADO",
+      "en": "CANCELLED"
+    },
+    "board_strike": {
+      "es": "Tachar o destachar",
+      "en": "Cross out or restore"
+    },
+    "board_pick_one": {
+      "es": "Elegí un vuelo",
+      "en": "Pick a flight"
+    },
+    "board_fly": {
+      "es": "Embarcar a {city} ({h} h)",
+      "en": "Board to {city} ({h} h)"
+    },
+    "found_here": {
+      "es": "Lo que encontraste acá",
+      "en": "What you found here"
+    },
+    "found_none": {
+      "es": "Todavía nada. Revisá la habitación y hablá con el testigo.",
+      "en": "Nothing yet. Search the room and talk to the witness."
+    },
+    "almanac_title": {
+      "es": "Almanaque",
+      "en": "Almanac"
+    },
+    "almanac_pick": {
+      "es": "Tocá un vuelo para ver su país.",
+      "en": "Tap a flight to see its country."
+    },
+    "alm_language": {
+      "es": "Idioma",
+      "en": "Language"
+    },
+    "alm_currency": {
+      "es": "Moneda",
+      "en": "Currency"
+    },
+    "alm_continent": {
+      "es": "Continente",
+      "en": "Continent"
+    },
+    "alm_drive": {
+      "es": "Se maneja por la",
+      "en": "People drive on the"
+    },
+    "alm_july": {
+      "es": "En julio es",
+      "en": "In July it is"
+    },
+    "alm_two_continents": {
+      "es": "Europa y Asia",
+      "en": "Europe and Asia"
+    },
+    "alm_equator": {
+      "es": "cerca del ecuador: calor todo el año",
+      "en": "near the equator: warm all year"
+    },
+    "tip_room": {
+      "es": "En la habitación tenés pocas miradas. Los lugares donde el ladrón dejó algo muestran una señal (una puntita de papel). En los casos difíciles la señal es más chica: mirá bien antes de tocar.",
+      "en": "You have few looks in the room. Places where the thief left something show a sign (a corner of paper). In harder cases the sign is smaller: look closely before you tap."
+    },
+    "tip_witness": {
+      "es": "El testigo contesta solo dos preguntas. \"¿Adónde iba?\" da una pista escrita, \"¿Cómo pagó?\" puede dar una prueba y \"¿Cómo era?\" ayuda con la orden de arresto.",
+      "en": "The witness answers only two questions. \"Where?\" gives a written clue, \"How did they pay?\" can give a piece of evidence and \"What did they look like?\" helps with the warrant."
+    },
+    "tip_objection": {
+      "es": "¡Bien! Lo agarraste mintiendo. Cuando lo que dice un testigo no coincide con una prueba, objetá: si tenés razón, confiesa la verdad.",
+      "en": "Well done! You caught a lie. When a witness's story doesn't match a piece of evidence, object: if you're right, they tell the truth."
+    },
+    "tip_local": {
+      "es": "Ojo: eso es de la ciudad donde estás, no del destino. No te sirve para elegir el vuelo.",
+      "en": "Careful: that is from the city you are in, not from the destination. It won't help you pick the flight."
+    },
+    "witness_object_again": {
+      "es": "Volver a hablar (objetar)",
+      "en": "Talk again (object)"
+    },
+    "board_word": {
+      "es": "Embarcar",
+      "en": "Board"
+    },
+    "tut_board_pick": {
+      "es": "Estas son las salidas: uno de estos vuelos es el del ladrón. Tus pruebas apuntan a {city} ({country}): tocá ese vuelo y mirá en el almanaque cómo coincide con lo que encontraste.",
+      "en": "These are the departures: one of these flights is the thief's. Your evidence points to {city} ({country}): tap that flight and check in the almanac how it matches what you found."
+    },
+    "tut_board_fly": {
+      "es": "¡Eso es! Tocá «{board_word}».",
+      "en": "That's it! Tap «{board_word}»."
+    },
+    "tut_board_pick_self": {
+      "es": "Ahora te toca a vos: compará tus pruebas con el almanaque de cada vuelo, tachá los que no coinciden y elegí.",
+      "en": "Your turn now: compare your evidence with each flight's almanac, cross out the ones that don't match and pick."
+    },
+    "tut_clue_room": {
+      "es": "Encontraste pruebas (por ejemplo: {what}). No dicen el nombre del lugar: dicen cómo es. En el aeropuerto las vas a comparar con el almanaque de cada vuelo. Esta vez apuntan a {city}, en {country}.",
+      "en": "You found evidence (for example: {what}). It doesn't name the place: it describes it. At the airport you will compare it with each flight's almanac. This time it points to {city}, in {country}."
     }
   }
 }
