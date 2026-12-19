@@ -62,7 +62,9 @@ func _clear_overlays() -> void:
 			return
 		if o == null:
 			continue
-		if o.has_method("debug_solve"):
+		if o.has_meta("done_signal"):
+			o.get_meta("done_signal").pressed.emit()
+		elif o.has_method("debug_solve"):
 			o.debug_solve()
 			o.done.emit(true)
 		elif o.has_method("hit"):

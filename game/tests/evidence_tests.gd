@@ -6,6 +6,7 @@ extends SceneTree
 const GameData = preload("res://core/game_data.gd")
 const CaseState = preload("res://core/case_state.gd")
 const Evidence = preload("res://core/evidence.gd")
+const CaseGen = preload("res://core/case_gen.gd")
 
 const SEEDS := 40
 
@@ -19,6 +20,15 @@ var stats := {"legs": 0, "single_fit": 0, "items": 0, "tickets": 0, "witness_ite
 func _init() -> void:
 	data = GameData.new()
 	data.load_all()
+	# Generated cases (ADR-0020): 28 daily cases and two endless runs.
+	for d in range(28):
+		var date := Time.get_date_string_from_unix_time(1797465600 + d * 86400)
+		var dc: Dictionary = CaseGen.daily(data, date)
+		data.generated[dc["id"]] = dc
+	for run in [11, 23]:
+		for lv in range(1, 14):
+			var ec: Dictionary = CaseGen.endless(data, lv, run)
+			data.generated[ec["id"]] = ec
 	for m in get_method_list():
 		var n: String = m["name"]
 		if n.begins_with("test_"):
@@ -43,7 +53,13 @@ func check(cond: bool, msg: String) -> void:
 func _case_ids() -> Array:
 	var ids: Array = data.cases.keys()
 	ids.sort()
-	return ids
+	var gen: Array = data.generated.keys()
+	gen.sort()
+	return ids + gen
+
+
+func _seeds(cid: String) -> int:
+	return SEEDS if data.cases.has(cid) else 8
 
 
 func _legs(s) -> Array:
@@ -67,7 +83,7 @@ func _legs(s) -> Array:
 
 func test_legs_follow_the_rules() -> void:
 	for cid in _case_ids():
-		for sd in range(1, SEEDS + 1):
+		for sd in range(1, _seeds(cid) + 1):
 			var s = CaseState.new(data, cid, sd * 7919)
 			var n: int = s.case_number()
 			var lv: int = Evidence.level(n)
@@ -236,7 +252,7 @@ func test_objections() -> void:
 	var right := 0
 	var wrong := 0
 	for cid in _case_ids():
-		for sd in range(1, SEEDS + 1):
+		for sd in range(1, _seeds(cid) + 1):
 			var s = CaseState.new(data, cid, sd * 7919)
 			for i in range(s.plan.size() - 1):
 				var p: Dictionary = s.plan[i]

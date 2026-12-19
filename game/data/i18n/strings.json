@@ -129,12 +129,12 @@
       "en": "There was an arrest, but without an arrest order the suspect had to be released."
     },
     "stars": {
-      "es": "Estrellas: {stars} / 3  (resolver · sin pines errados · persecución)",
-      "en": "Stars: {stars} / 3  (solve · no missed pins · chase)"
+      "es": "Estrellas: {stars} / 3  (resolver · sin vuelos errados · persecución)",
+      "en": "Stars: {stars} / 3  (solve · no wrong flights · chase)"
     },
     "summary": {
-      "es": "Horas usadas: {used} de {budget} · Pines errados: {misses} · Precisión media: {km} km",
-      "en": "Hours used: {used} of {budget} · Missed pins: {misses} · Avg precision: {km} km"
+      "es": "Horas usadas: {used} de {budget} · Vuelos errados: {misses}",
+      "en": "Hours used: {used} of {budget} · Wrong flights: {misses}"
     },
     "play_again": {
       "es": "Jugar de nuevo",
@@ -237,8 +237,8 @@
       "en": "Fly to destination"
     },
     "flight_hit": {
-      "es": "Aterrizaste en {city}. Tu pin quedó a {km} km. ¡Vas bien!",
-      "en": "You landed in {city}. Your pin was {km} km off. On the trail!"
+      "es": "Aterrizaste en {city}. ¡Vas bien: el rastro sigue acá!",
+      "en": "You landed in {city}. On the trail: the suspect came through here!"
     },
     "flight_miss": {
       "es": "Aterrizaste en {city}. Acá no hay rastro del sospechoso: el destino era otro.",
@@ -533,8 +533,8 @@
       "en": "CASE FAILED"
     },
     "stars_rule": {
-      "es": "Estrellas: resolver el caso · no errar ningún pin · ganar la persecución",
-      "en": "Stars: solve the case · miss no pins · win the chase"
+      "es": "Estrellas: resolver el caso · no tomar ningún vuelo equivocado · ganar la persecución",
+      "en": "Stars: solve the case · take no wrong flight · win the chase"
     },
     "mode_detective": {
       "es": "MODO DETECTIVE · atrapá a las bandas",
@@ -577,16 +577,16 @@
       "en": "Inspector spends {h} h per city"
     },
     "esc_objective_1": {
-      "es": "En cada ciudad, el jefe te deja mensajes cifrados con pistas del próximo piso franco.",
-      "en": "In each city your boss leaves coded messages about the next safe house."
+      "es": "En cada ciudad, el jefe te deja un mensaje cifrado y un paquete con pruebas del próximo piso franco. Elegí el vuelo en el tablero.",
+      "en": "In each city your boss leaves a coded message and a package with evidence about the next safe house. Pick the flight on the board."
     },
     "esc_objective_2": {
       "es": "Cada hora que pasás en una ciudad, la inspectora se acerca. Cada ciudad que dejás atrás la frena mientras investiga.",
       "en": "Every hour you spend in a city, the inspector closes in. Every city you leave slows her down while she investigates."
     },
     "esc_objective_3": {
-      "es": "Borrá huellas o plantá pistas falsas para ganar tiempo. Si errás el pin, ella va directo y vos perdés horas.",
-      "en": "Clean your tracks or plant false leads to gain time. Miss the pin and she flies straight while you lose hours."
+      "es": "Borrá huellas o plantá pistas falsas para ganar tiempo. Si dejás el paquete abierto, ella lo lee. Si tomás el vuelo equivocado, ella va directo y vos perdés horas.",
+      "en": "Clean your tracks or plant false leads to gain time. Leave the package open and she reads it. Take the wrong flight and she flies straight while you lose hours."
     },
     "esc_objective_4": {
       "es": "Llegá al último piso franco. Si ella está muy cerca, vas a tener que escapar manejando.",
@@ -677,8 +677,8 @@
       "en": "Marks four possible countries; one is right."
     },
     "esc_desc_clean": {
-      "es": "La inspectora tardará más en investigar esta ciudad.",
-      "en": "The inspector will take longer to investigate this city."
+      "es": "La inspectora tardará más en investigar esta ciudad, y no encuentra el paquete.",
+      "en": "The inspector will take longer to investigate this city, and won't find the package."
     },
     "esc_desc_decoy": {
       "es": "La mandás a otro lado: pierde mucho tiempo.",
@@ -773,8 +773,8 @@
       "en": "Fugitive mode"
     },
     "howto_6": {
-      "es": "Al revés: vos sos el ladrón. Leé los mensajes de tu jefe para saber a dónde huir y llegá a la última guarida antes de que la inspectora te alcance.",
-      "en": "The other way round: you are the thief. Read your boss's messages to know where to flee, and reach the last safe house before the inspector catches you."
+      "es": "Al revés: vos sos el ladrón. Leé el mensaje y el paquete de tu jefe para saber qué vuelo tomar, y llegá a la última guarida antes de que la inspectora te alcance. Ojo: lo que dejás en la habitación, ella lo encuentra.",
+      "en": "The other way round: you are the thief. Read your boss's message and package to know which flight to take, and reach the last safe house before the inspector catches you. Careful: whatever you leave in the room, she finds."
     },
     "menu_title": {
       "es": "Inicio",
@@ -1044,6 +1044,150 @@
       "es": "VOZ DEL SOSPECHOSO",
       "en": "SUSPECT'S VOICE"
     },
+    "more_title": {
+      "es": "Más modos",
+      "en": "More modes"
+    },
+    "more_locked": {
+      "es": "Caso del día y modo sin fin: se abren al resolver el caso 3.",
+      "en": "Daily case and endless mode: they open once you solve case 3."
+    },
+    "more_sub": {
+      "es": "Racha diaria: {streak} · récord sin fin: {best}",
+      "en": "Daily streak: {streak} · endless record: {best}"
+    },
+    "daily_btn": {
+      "es": "Caso del día",
+      "en": "Daily case"
+    },
+    "daily_done": {
+      "es": "Caso del día ✓",
+      "en": "Daily case ✓"
+    },
+    "endless_btn": {
+      "es": "Sin fin",
+      "en": "Endless"
+    },
+    "collection_btn": {
+      "es": "Colección",
+      "en": "Collection"
+    },
+    "chip_endless": {
+      "es": "Racha: {n} · récord {best}",
+      "en": "Run: {n} · record {best}"
+    },
+    "chip_streak": {
+      "es": "Racha diaria: {n}",
+      "en": "Daily streak: {n}"
+    },
+    "daily_result": {
+      "es": "Caso del día: mañana hay otro. Racha de días seguidos: {n}.",
+      "en": "Daily case: there's a new one tomorrow. Days in a row: {n}."
+    },
+    "endless_result_won": {
+      "es": "Casos seguidos: {n} (récord: {best}). El próximo es más difícil.",
+      "en": "Cases in a row: {n} (record: {best}). The next one is harder."
+    },
+    "endless_result_lost": {
+      "es": "Fin de la carrera. Casos seguidos: {n} · Récord: {best}.",
+      "en": "Run over. Cases in a row: {n} · Record: {best}."
+    },
+    "endless_new_best": {
+      "es": "¡Nuevo récord!",
+      "en": "New record!"
+    },
+    "endless_next": {
+      "es": "Siguiente caso ({n})",
+      "en": "Next case ({n})"
+    },
+    "endless_stop": {
+      "es": "Dejar acá",
+      "en": "Stop here"
+    },
+    "endless_again": {
+      "es": "Nueva carrera",
+      "en": "New run"
+    },
+    "collection_title": {
+      "es": "Colección",
+      "en": "Collection"
+    },
+    "collection_postcards": {
+      "es": "Postales {n}/{max}",
+      "en": "Postcards {n}/{max}"
+    },
+    "collection_thieves": {
+      "es": "Ladrones {n}/{max}",
+      "en": "Thieves {n}/{max}"
+    },
+    "collection_help_postcards": {
+      "es": "Una postal por cada ciudad a la que llegaste siguiendo el rastro, en cualquier modo.",
+      "en": "A postcard for every city you reached on the trail, in any mode."
+    },
+    "collection_help_thieves": {
+      "es": "Cada ladrón que arrestaste. Los que faltan aparecen en el caso del día y en el modo sin fin.",
+      "en": "Every thief you arrested. The ones missing turn up in the daily case and the endless mode."
+    },
+    "esc_package": {
+      "es": "Paquete de la banda",
+      "en": "The gang's package"
+    },
+    "esc_desc_package": {
+      "es": "Pruebas del próximo piso franco: billetes, diarios, pasajes... Leelas y comparalas con el tablero.",
+      "en": "Evidence about the next safe house: banknotes, papers, tickets... Read them and compare with the board."
+    },
+    "esc_package_hint": {
+      "es": "Todo esto apunta a tu próxima guarida. Ninguna prueba sola alcanza: juntalas y compará con el almanaque del tablero.",
+      "en": "All of this points to your next safe house. No single piece is enough: put them together and compare with the board's almanac."
+    },
+    "esc_package_trace": {
+      "es": "Si no limpiás la habitación, la inspectora encuentra el paquete: llega {h} h antes.",
+      "en": "If you don't clean the room, the inspector finds the package: she arrives {h} h sooner."
+    },
+    "esc_board_help": {
+      "es": "Uno de estos vuelos va a tu próxima guarida. Compará el mensaje y el paquete con el almanaque y tachá (✕) los que no coinciden.",
+      "en": "One of these flights goes to your next safe house. Compare the message and the package with the almanac and cross out (✕) the ones that don't match."
+    },
+    "esc_from_gang": {
+      "es": "Lo que te dejó la banda",
+      "en": "What the gang left you"
+    },
+    "esc_nothing_yet": {
+      "es": "Todavía no leíste nada: volvé y abrí el mensaje o el paquete.",
+      "en": "You haven't read anything yet: go back and open the message or the package."
+    },
+    "esc_board_fly": {
+      "es": "Huir a {city} ({h} h)",
+      "en": "Flee to {city} ({h} h)"
+    },
+    "tut_esc_package": {
+      "es": "Tu jefe también te dejó un «{package}» con pruebas de a dónde ir. Abrilo.",
+      "en": "Your boss also left you a “{package}” with evidence of where to go. Open it."
+    },
+    "tut_esc_board_pick": {
+      "es": "Estas son las salidas. El mensaje y el paquete apuntan a {city} ({country}): tocá ese vuelo y mirá en el almanaque cómo coincide.",
+      "en": "These are the departures. The message and the package point to {city} ({country}): tap that flight and check in the almanac how it matches."
+    },
+    "tut_esc_board_fly": {
+      "es": "¡Bien! Tocá «Huir» para tomar ese vuelo.",
+      "en": "Good! Tap “Flee” to take that flight."
+    },
+    "tip_package": {
+      "es": "Ojo: el paquete abierto queda en tu habitación. Si no la limpiás, la inspectora lo encuentra y llega antes.",
+      "en": "Careful: the opened package stays in your room. If you don't clean it, the inspector finds it and arrives sooner."
+    },
+    "lens_hint": {
+      "es": "La imagen llegó borrosa. Pasá la lupa por la foto (arrastrá el dedo o el mouse) para leer el informe. Si ves un detalle marcado en dorado, revisalo: te ahorra 1 hora.",
+      "en": "The footage arrived blurred. Sweep the magnifier over the photo (drag your finger or the mouse) to read the report. If you spot a detail ringed in gold, check it: it saves you 1 hour."
+    },
+    "lens_status": {
+      "es": "Revisado: %d%%",
+      "en": "Examined: %d%%"
+    },
+    "lens_status_found": {
+      "es": "¡Detalle encontrado! Revisado: %d%%",
+      "en": "Detail found! Examined: %d%%"
+    },
     "focus_hint": {
       "es": "La cámara está desenfocada. Mové el control hasta que la imagen se vea nítida.",
       "en": "The camera is out of focus. Move the slider until the image is sharp."
@@ -1157,8 +1301,8 @@
       "en": "Pick the country your clues point to."
     },
     "tut_esc_pick_self": {
-      "es": "Elegí el destino que te indicó tu jefe: un país del mapa o la ciudad en el globo.",
-      "en": "Pick the destination your boss gave you: a country on the map or the city on the globe."
+      "es": "Elegí en el tablero el vuelo que coincide con el mensaje y el paquete de tu jefe.",
+      "en": "On the board, pick the flight that matches your boss's message and package."
     },
     "tut_fly": {
       "es": "¡Perfecto! Tocá «{fly}».",
@@ -2021,8 +2165,8 @@
       "en": "Menu"
     },
     "r_streak": {
-      "es": "Racha: {n} días seguidos",
-      "en": "Streak: {n} days in a row"
+      "es": "Racha de días seguidos: {n}",
+      "en": "Days in a row: {n}"
     },
     "r_endless": {
       "es": "Llegaste a {n} ciudades",
@@ -2513,8 +2657,8 @@
       "en": "Departures — {city}"
     },
     "board_title_sea": {
-      "es": "Salidas en barco — {city}",
-      "en": "Departures by boat — {city}"
+      "es": "Salidas — {city} · sin lista de pasajeros",
+      "en": "Departures — {city} · no passenger lists"
     },
     "board_help": {
       "es": "Uno de estos es el del sospechoso. Compará tus pruebas con el almanaque de cada destino y tachá (✕) los que no coinciden.",

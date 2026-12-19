@@ -37,9 +37,9 @@ jobs:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-web
+          key: godot-${{ env.GODOT_VERSION }}-web-win
 
-      - name: Install Godot + web templates
+      - name: Install Godot + web/Windows templates
         if: steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot && cd ~/godot
@@ -49,7 +49,7 @@ jobs:
           curl -sSL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
           dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           mkdir -p $dest
-          unzip -q -j t.tpz 'templates/web_*' 'templates/version.txt' -d $dest && rm t.tpz
+          unzip -q -j t.tpz 'templates/web_*' 'templates/windows_release_x86_64*' 'templates/version.txt' -d $dest && rm t.tpz
 
       - name: Import project
         run: ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --import
@@ -108,6 +108,20 @@ jobs:
           mkdir -p build/web
           ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --export-release "Web" ../build/web/index.html
           test -f build/web/index.wasm
+
+      - name: Export Windows build
+        run: |
+          mkdir -p build/windows
+          ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --export-release "Windows" ../build/windows/GeoDetective.exe
+          test -s build/windows/GeoDetective.exe
+          (cd build/windows && zip -q -9 ../web/GeoDetective-Windows.zip GeoDetective.exe)
+          ls -la build/web/GeoDetective-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GeoDetective-Windows
+          path: build/windows/GeoDetective.exe
+          retention-days: 30
 
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'

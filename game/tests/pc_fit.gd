@@ -58,7 +58,9 @@ func _clear_overlays() -> void:
 			return
 		if o == null:
 			continue
-		if o.has_method("debug_solve"):
+		if o.has_meta("done_signal"):
+			o.get_meta("done_signal").pressed.emit()
+		elif o.has_method("debug_solve"):
 			o.debug_solve()
 			o.done.emit(true)
 		elif o.has_method("hit"):
@@ -316,6 +318,12 @@ func _run() -> void:
 	main.state.issue_warrant(main.state.culprit())
 	main.show_chase()
 	await _fits("rescue chase")
+	# Collection and the extra modes (ADR-0020)
+	for tab in ["postcards", "thieves"]:
+		main.collection_tab = tab
+		main.show_collection()
+		await _fits("collection " + tab)
+	main.collection_tab = "postcards"
 	# Fugitive mode
 	for eid in main.data.escapes.keys():
 		main.current_escape = eid
@@ -327,6 +335,16 @@ func _run() -> void:
 		await _fits("%s escape city" % eid)
 		main.show_escape_travel()
 		await _fits("%s escape travel" % eid)
+		main.show_escape_city()
+		main._escape_act("package")
+		await process_frame
+		await _fits("%s escape package" % eid)
+		await _clear_overlays()
+		await _fits("%s escape city after package" % eid)
+		main.board_pick = main.esc.route()[1]
+		main.show_escape_travel()
+		await _fits("%s escape travel with package" % eid)
+		main.board_pick = ""
 	main.show_menu()
 	scales.sort_custom(func(a, b): return a[0] < b[0])
 	print("Smallest scales:")
