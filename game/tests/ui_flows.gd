@@ -90,7 +90,9 @@ func _overlay_child() -> Node:
 
 
 func _finish_overlay(n: Node) -> void:
-	if n.has_signal("found"):                # hotel room: search every place that hides something
+	if n.has_meta("done_signal"):            # the gang's package
+		n.get_meta("done_signal").pressed.emit()
+	elif n.has_signal("found"):                # hotel room: search every place that hides something
 		for sp in main.state.room():
 			n.search(sp)
 			n.debug_finish()
@@ -502,12 +504,17 @@ func _board_pick(label: String, target: String, also: Array) -> void:
 	await _scan(label + " board")
 
 
-func _play_case(cid: String, take_b := false) -> void:
+func _play_case(cid: String, take_b := false, start := Callable()) -> void:
 	var label := cid
-	main.current_case = cid
-	main.show_cases()
-	await _scan(label + " cases")
-	main._start_case()
+	if start.is_valid():
+		start.call()
+		cid = main.current_case
+		label = cid
+	else:
+		main.current_case = cid
+		main.show_cases()
+		await _scan(label + " cases")
+		main._start_case()
 	await _settle(label + " story intro")
 	await _scan(label + " briefing")
 	_press(label, main.loc.s("accept_case"))
@@ -603,7 +610,8 @@ func _play_case(cid: String, take_b := false) -> void:
 		chase.finished.emit(true)
 		await _wait_screen(label + " arrest", ["results"])
 	check(st.status == "won", "%s: case won (%s)" % [label, st.status])
-	check(main.progress.best(cid) >= 1, "%s: stars recorded" % label)
+	if main.data.cases.has(cid):
+		check(main.progress.best(cid) >= 1, "%s: stars recorded" % label)
 	await _settle(label + " story outro")
 	await _scan(label + " results")
 
@@ -623,18 +631,37 @@ func _play_escape(eid: String) -> void:
 		label = "%s leg %d (%s)" % [eid, i, e.current]
 		check(e.current == route[i] and e.stop == i, "%s: on the route" % label)
 		await _scan(label + " city")
-		main._escape_act("map")
-		await _settle(label + " map")
-		check(e.revealed.get(e.stop, {}).has("map"), "%s: map bought" % label)
+		main._escape_act("package")
+		await _settle(label + " package")
+		check(e.revealed.get(e.stop, {}).has("package"), "%s: package opened" % label)
+		main.show_escape_city()
+		await _scan(label + " city after package")
+		check(main._find("Act_clean") != null, "%s: clean-up offered" % label)
+		main._escape_act("clean")
+		await _settle(label + " clean")
 		main.show_escape_city()
 		_press(label, main.loc.s("flee"))
 		await process_frame
 		check(main.screen == "esc_travel", "%s: flee screen" % label)
 		await _scan(label + " travel")
-		await _check_chips(label, e.leg_info[e.stop]["map"]["countries"], e.current, route[i + 1], true)
-		_press(label, main.loc.s("fly_here"))
+		var board: Array = e.board()
+		var left: Array = board.map(func(f): return f["city"])
+		for it in e.package_items():
+			var fits := Evidence.fits_list(main.data, it, board)
+			left = left.filter(func(x): return x in fits)
+		check(left == [route[i + 1]], "%s: the package names the safe house on the board (%s)" % [label, left])
+		check(main._find("FoundHere") != null and main._find("Almanac") != null, "%s: package and almanac beside the board" % label)
+		var pick := main._find("Pick_" + route[i + 1]) as Button
+		check(pick != null, "%s: safe house flight on the board" % label)
+		if pick:
+			pick.pressed.emit()
+			await process_frame
+		var fb := _fly_button()
+		check(fb != null and not fb.disabled, "%s: can take the flight" % label)
+		if fb:
+			fb.pressed.emit()
 		await _wait_screen(label + " flight", ["esc_city", "esc_chase", "esc_results"])
-		check(main.esc_flight.get("hit", false), "%s: flight via chip stayed on route" % label)
+		check(main.esc_flight.get("hit", false), "%s: the chosen flight stayed on route" % label)
 		if main.screen == "esc_chase":
 			await _scan(label + " chase")
 			var chase: Node = null
@@ -744,6 +771,56 @@ func _tips_and_story() -> void:
 	await _frames(2)
 
 
+## Daily case, endless run and collection (ADR-0020), through the menu buttons.
+func _extras() -> void:
+	main.show_menu()
+	await _scan("menu extras")
+	check(main.extras_unlocked(), "extras open after the campaign")
+	var daily := main._find("DailyButton") as Button
+	check(daily != null and not daily.disabled, "daily case button enabled")
+	var stars_before: int = main.progress.total_stars()
+	seed(77)
+	await _play_case("", false, func(): daily.pressed.emit())
+	var today: String = main._today()
+	check(main.state.case_def.get("kind") == "daily", "daily: a generated daily case was played")
+	check(int(main.progress.daily.get(today, 0)) >= 1 and main.progress.streak_now(today) >= 1, "daily: result and streak recorded")
+	check(main.progress.total_stars() == stars_before, "daily: campaign stars untouched")
+	check(main.screen == "results" and _button(main.loc.s("collection_btn")) != null, "daily: results offer the collection")
+	main.show_menu()
+	await _scan("menu after daily")
+	var db := main._find("DailyButton") as Button
+	check(db != null and db.text == main.loc.s("daily_done"), "menu shows today's case as done")
+	var endless := main._find("EndlessButton") as Button
+	check(endless != null and not endless.disabled, "endless button enabled")
+	seed(78)
+	await _play_case("", false, func(): endless.pressed.emit())
+	check(main.state.case_def.get("kind") == "endless" and int(main.endless_run.get("solved", 0)) == 1, "endless: first case solved")
+	var nxt := main._find("EndlessNext") as Button
+	check(nxt != null, "endless: next case button")
+	if nxt:
+		var n1: int = int(main.state.case_def["number"])
+		seed(79)
+		await _play_case("", false, func(): nxt.pressed.emit())
+		check(int(main.endless_run.get("solved", 0)) == 2 and int(main.state.case_def["number"]) > n1, "endless: second, harder case solved")
+		check(main.progress.endless_best >= 2, "endless: record kept")
+	main.show_collection()
+	await _scan("collection postcards")
+	var got: Array = main.progress.postcards
+	check(got.size() >= 6, "collection: postcards collected (%d)" % got.size())
+	for c in got:
+		check(main._find("Postcard_" + c) != null, "collection: postcard for %s" % c)
+	var tb := main._find("Tab_thieves") as Button
+	check(tb != null, "collection: thieves tab")
+	if tb:
+		tb.pressed.emit()
+		await process_frame
+		await _scan("collection thieves")
+		for t in main.progress.caught:
+			check(main._find("Thief_" + t) != null, "collection: card for %s" % t)
+		check(main.progress.caught.size() >= 3, "collection: thieves caught")
+	main.collection_tab = "postcards"
+
+
 func _run() -> void:
 	await process_frame
 	main.progress.path = "user://ui_flows_progress.json"
@@ -765,6 +842,7 @@ func _run() -> void:
 	for eid in escapes:
 		seed(hash(eid))
 		await _play_escape(eid)
+	await _extras()
 	await _wrong_chip_recovers()
 	await _tips_and_story()
 	if phone_size != Vector2i.ZERO:

@@ -70,7 +70,9 @@ func _overlay_child() -> Node:
 
 
 func _finish_overlay(n: Node) -> void:
-	if n.has_signal("found"):            # hotel room: a newcomer taps the places with signs
+	if n.has_meta("done_signal"):        # the gang's package: read it
+		n.get_meta("done_signal").pressed.emit()
+	elif n.has_signal("found"):            # hotel room: a newcomer taps the places with signs
 		for sp in main.state.room():
 			n.search(sp)
 			n.debug_finish()

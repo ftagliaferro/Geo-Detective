@@ -80,7 +80,7 @@ var pad_read := false                # the notepad of this city's room was found
 
 func _init(p_data, case_id: String, p_seed: int = 0, p_gadgets: Array = []) -> void:
 	data = p_data
-	case_def = data.cases[case_id]
+	case_def = data.case_def(case_id)
 	budget = int(case_def["hours"])
 	radius_km = float(case_def["radius_km"])
 	objective = str(case_def.get("objective", "pursuit"))

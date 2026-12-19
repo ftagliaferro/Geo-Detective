@@ -59,7 +59,45 @@ var _round_box: VBoxContainer
 var _order_next := 0
 var _order_btns: Array = []
 var _order_mistake := false
+var _lens_mat: ShaderMaterial
+var _lens_frame: Control
+var _lens_cells: Dictionary = {}
+var _lens_detail := Vector2(-9, -9)
+var _lens_found := false
+var _lens_t := 0.0
 const GAME_TIME := 8.0
+const LENS_NEED := 0.45     # share of the photo to sweep before the report is readable
+const LENS_SHADER := """
+shader_type canvas_item;
+uniform vec2 off = vec2(0.0);
+uniform vec2 span = vec2(1.0);
+uniform vec2 lens = vec2(-9.0);
+uniform vec2 detail = vec2(-9.0);
+uniform float radius = 0.17;
+uniform float aspect = 1.6;
+uniform float cells = 13.0;
+uniform float t = 0.0;
+void fragment() {
+	vec2 p = (UV - off) / span;
+	float d = length((p - lens) * vec2(aspect, 1.0));
+	bool inside = d < radius;
+	vec2 cv = vec2(cells * aspect, cells);
+	vec2 g = off + (floor(p * cv) / cv + 0.5 / cv) * span;
+	vec4 c = texture(TEXTURE, inside ? UV : g);
+	if (!inside) {
+		float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+		c.rgb = mix(c.rgb, vec3(l), 0.55) * 0.8;
+	} else {
+		float dd = length((p - detail) * vec2(aspect, 1.0));
+		float pulse = 0.5 + 0.5 * sin(t * 6.0);
+		float ring = smoothstep(0.022, 0.03, dd) - smoothstep(0.03, 0.038, dd);
+		c.rgb = mix(c.rgb, vec3(1.0, 0.78, 0.2), ring * (0.6 + 0.4 * pulse));
+	}
+	float edge = smoothstep(radius - 0.012, radius, d) - smoothstep(radius, radius + 0.012, d);
+	c.rgb = mix(c.rgb, vec3(1.0), edge * 0.9);
+	COLOR = c;
+}
+"""
 const FOCUS_SHADER := """
 shader_type canvas_item;
 uniform float cells = 12.0;
@@ -104,6 +142,7 @@ func setup(p_kind: String, p_texts: Dictionary, p_image = null, p_portrait := {}
 	match [kind, variant]:
 		["wiretap", "voice"]: _build_voice()
 		["cctv", "focus"]: _build_focus()
+		["cctv", "lens"]: _build_lens()
 		["contact", "interrogate"]: _build_interrogate()
 		["money", "order"]: _build_order()
 		_:
@@ -225,6 +264,9 @@ func _process(delta: float) -> void:
 	if kind == "cctv" and _scan:
 		_scan_t += delta
 		_scan.queue_redraw()
+	if variant == "lens" and _lens_mat:
+		_lens_t += delta
+		_lens_mat.set_shader_parameter("t", _lens_t)
 	if variant != "" and not _game_over:
 		_elapsed += delta
 		if _timer_bar:
@@ -404,7 +446,7 @@ func _show_bubble() -> void:
 
 # ----------------------------------------------------------- shared for variants
 
-func _timer_row() -> void:
+func _timer_row(with_clock := true) -> void:
 	var row := HBoxContainer.new()
 	_col.add_child(row)
 	_status = _text(row, texts.get("game_hint_" + variant, ""), "ui_bold", 14, Style.INK2)
@@ -418,6 +460,9 @@ func _timer_row() -> void:
 	_timer_bar.add_theme_stylebox_override("fill", Style.box(Style.GOLD, 6, 0, Color.TRANSPARENT, 0, false))
 	_timer_bar.add_theme_stylebox_override("background", Style.box(Style.BG2, 6, 0, Color.TRANSPARENT, 0, false))
 	row.add_child(_timer_bar)
+	if not with_clock:
+		_timer_bar.visible = false
+		_timer_bar = null
 
 
 ## End of an interactive variant: show the clue; `fast` = solved well and in time -> 1 h cheaper.
@@ -477,7 +522,7 @@ func _build_voice() -> void:
 				b.disabled = true
 				Sfx.play("fail", -8.0)
 				Fx.shake(b, 6))
-	_timer_row()
+	_timer_row(false)
 	_body_label(_col, -1.0)
 	_body.visible = false
 
@@ -533,6 +578,112 @@ func _build_focus() -> void:
 	_body_label(_col, -1.0)
 	_body.visible = false
 	Sfx.play("shutter")
+
+
+# ----------------------------------------------------------- cctv: magnifier (ADR-0019)
+
+## The street photo arrives blurred: sweep the lens over it to read the report. A hidden
+## detail (gold ring) only shows through the lens; spotting it makes the clue 1 h cheaper.
+## No clock: it is about looking carefully, not fast.
+func _build_lens() -> void:
+	_text(_col, texts.get("lens_hint", ""), "ui", 15, Style.INK2)
+	var frame := PanelContainer.new()
+	frame.name = "LensPhoto"
+	frame.custom_minimum_size = Vector2(0, 170 if short else 290)
+	frame.add_theme_stylebox_override("panel", Style.box(Color("0f1a2b"), 14, 0, Color.TRANSPARENT, 0, false))
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	frame.mouse_default_cursor_shape = Control.CURSOR_CROSS
+	_col.add_child(frame)
+	_lens_frame = frame
+	_photo = TextureRect.new()
+	_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if image_path != null and ResourceLoader.exists(image_path):
+		_photo.texture = load(image_path)
+	_lens_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = LENS_SHADER
+	_lens_mat.shader = sh
+	_photo.material = _lens_mat
+	frame.add_child(_photo)
+	_lens_detail = Vector2(_rng.randf_range(0.15, 0.85), _rng.randf_range(0.2, 0.8))
+	_lens_mat.set_shader_parameter("detail", _lens_detail)
+	frame.resized.connect(_lens_fit)
+	frame.gui_input.connect(_lens_input)
+	_timer_row(false)
+	_status.text = texts.get("lens_status", "%d%%") % 0
+	if texts.get("credit", "") != "":
+		_text(_col, texts["credit"], "ui", 11, Style.MUTED)
+	_body_label(_col, -1.0)
+	_body.visible = false
+	Sfx.play("shutter")
+
+
+## Map the photo's cover crop into the shader (UV of the texture -> 0..1 of the frame).
+func _lens_fit() -> void:
+	if _photo == null or _photo.texture == null or _lens_frame.size.y <= 0.0:
+		return
+	var tex := _photo.texture.get_size()
+	var r := _lens_frame.size
+	var sc := maxf(r.x / tex.x, r.y / tex.y)
+	var vis := r / sc
+	_lens_mat.set_shader_parameter("off", (tex - vis) / 2.0 / tex)
+	_lens_mat.set_shader_parameter("span", vis / tex)
+	_lens_mat.set_shader_parameter("aspect", r.x / r.y)
+
+
+func _lens_input(event: InputEvent) -> void:
+	var pos := Vector2(-1, -1)
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
+		pos = event.position
+	elif event is InputEventMouseButton and event.pressed:
+		pos = event.position
+	elif event is InputEventScreenTouch and event.pressed:
+		pos = event.position
+	if pos.x < 0.0:
+		return
+	lens_at(pos / _lens_frame.size)
+
+
+## Put the lens at `p` (0..1 of the photo). Public for tests.
+func lens_at(p: Vector2) -> void:
+	if _lens_mat == null:
+		return
+	_lens_mat.set_shader_parameter("lens", p)
+	var aspect: float = _lens_frame.size.x / _lens_frame.size.y if _lens_frame.size.y > 1.0 else 1.6
+	var radius := 0.17
+	for gx in range(12):
+		for gy in range(7):
+			var c := Vector2((gx + 0.5) / 12.0, (gy + 0.5) / 7.0)
+			if ((c - p) * Vector2(aspect, 1.0)).length() < radius:
+				_lens_cells[Vector2i(gx, gy)] = true
+	if not _lens_found and ((p - _lens_detail) * Vector2(aspect, 1.0)).length() < 0.06:
+		_lens_found = true
+		bonus = true
+		Sfx.play("lock")
+		_status.add_theme_color_override("font_color", Style.GREEN)
+		if _game_over:
+			_status.text = texts.get("game_bonus", "")
+	if _game_over:
+		return
+	var share := _lens_cells.size() / 84.0
+	if share >= LENS_NEED:
+		_win_game(_lens_found)
+		var tw := create_tween()
+		tw.tween_method(func(r: float): _lens_mat.set_shader_parameter("radius", r), 0.17, 3.0, 0.8)
+		return
+	_status.text = (texts.get("lens_status_found", "%d%%") if _lens_found else texts.get("lens_status", "%d%%")) % int(round(share / LENS_NEED * 100.0))
+
+
+## Test hook: sweep the whole photo (and find the detail).
+func debug_sweep(find_detail := true) -> void:
+	if find_detail:
+		lens_at(_lens_detail)
+	for gx in range(0, 12, 2):
+		for gy in range(0, 7, 2):
+			lens_at(Vector2((gx + 0.5) / 12.0, (gy + 0.5) / 7.0))
 
 
 # ----------------------------------------------------------- contact: interrogation
@@ -631,7 +782,7 @@ func _build_order() -> void:
 				b.add_theme_stylebox_override("disabled", Style.box(Color(Style.GREEN, 0.15), 10, 10, Style.GREEN, 2, false))
 				Sfx.play("coin", -6.0, 1.0 + _order_next * 0.1)
 				if _order_next >= 4:
-					_win_game(not _order_mistake and _elapsed <= GAME_TIME)
+					_win_game(not _order_mistake)
 			else:
 				_order_mistake = true
 				Sfx.play("fail", -8.0)

@@ -5,6 +5,7 @@ extends Control
 
 const GameData = preload("res://core/game_data.gd")
 const CaseState = preload("res://core/case_state.gd")
+const CaseGen = preload("res://core/case_gen.gd")
 const EscapeState = preload("res://core/escape_state.gd")
 const Geo = preload("res://core/geo.gd")
 const Loc = preload("res://core/loc.gd")
@@ -48,7 +49,7 @@ void fragment() {
 """
 
 const SPOT_QUESTION := {"wiretap": "q_where", "cctv": "q_where", "contact": "q_where", "money": "q_who"}
-const ESC_ICON := {"message": "wiretap", "message2": "contact", "map": "globe", "clean": "notebook", "decoy": "board"}
+const ESC_ICON := {"message": "wiretap", "package": "room", "clean": "notebook", "decoy": "board"}
 
 var data
 var loc
@@ -56,6 +57,7 @@ var state
 var esc
 var progress
 var current_case := "case_01"
+var endless_run := {}    # {"seed", "level", "solved"} while an endless run is on (ADR-0020)
 var current_escape := "escape_01"
 var notebook: Array = []
 var evidence: Array = []
@@ -856,7 +858,7 @@ func show_menu() -> void:
 		row.add_child(hero)
 	var left := _vbox(row, 12)
 	if not compact:
-		left.custom_minimum_size = Vector2(500, 0)
+		left.custom_minimum_size = Vector2(690, 0)
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	var logo := _hbox(left, 8)
 	_title(logo, "Geo Detective", 58, Style.INK)
@@ -903,7 +905,23 @@ func show_menu() -> void:
 	_label(fug, loc.s("mode_fugitive_desc"), 14, Style.INK2)
 	_button(fug, loc.s("play_fugitive"), show_escapes, "dark")
 	_button(fug, loc.s("howto"), show_howto)
-	_stagger([rank.get_parent(), det.get_parent(), fug.get_parent()])
+	var more := _card(modes, 16)
+	(more.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mh := _hbox(more, 10)
+	mh.add_child(_icon_badge("calendar", Style.SKY, 34))
+	var mv := _vbox(mh, 0)
+	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title(mv, loc.s("more_title"), 22)
+	var open := extras_unlocked()
+	var today := _today()
+	var sub: String = loc.s("more_locked") if not open else loc.s("more_sub", {"streak": progress.streak_now(today), "best": progress.endless_best})
+	_wrap(_label(more, sub, 14 if open else 13, Style.INK2 if open else Style.MUTED))
+	var mb := _vbox(more, 8)
+	var played: bool = progress.daily.has(today) and int(progress.daily[today]) > 0
+	_named(_button(mb, loc.s("daily_done") if played else loc.s("daily_btn"), start_daily, "secondary" if played else "primary", not open), "DailyButton")
+	_named(_button(mb, loc.s("endless_btn"), start_endless, "secondary", not open), "EndlessButton")
+	_named(_button(mb, loc.s("collection_btn"), show_collection), "CollectionButton")
+	_stagger([rank.get_parent(), det.get_parent(), fug.get_parent(), more.get_parent()])
 
 	if not compact:
 		row.add_child(hero)
@@ -917,6 +935,42 @@ func _start_guided() -> void:
 	force_tutorial = true
 	current_case = _first_id(data.cases)
 	_start_case()
+
+
+# ----------------------------------------------------------- daily / endless (ADR-0020)
+
+## The daily case and the endless run open once the first gang (cases 1-3) is solved.
+func extras_unlocked() -> bool:
+	var by := _cases_by_number()
+	return by.has(3) and progress.is_solved(by[3]["id"])
+
+
+func _today() -> String:
+	return Time.get_date_string_from_system()
+
+
+func start_daily() -> void:
+	var def: Dictionary = CaseGen.daily(data, _today())
+	data.generated[def["id"]] = def
+	endless_run = {}
+	current_case = def["id"]
+	_start_case()
+
+
+func start_endless() -> void:
+	endless_run = {"seed": randi() % 1000000 + 1, "level": 1, "solved": 0}
+	_endless_case()
+
+
+func _endless_case() -> void:
+	var def: Dictionary = CaseGen.endless(data, int(endless_run["level"]), int(endless_run["seed"]))
+	data.generated[def["id"]] = def
+	current_case = def["id"]
+	_start_case()
+
+
+func _kind() -> String:
+	return str(state.case_def.get("kind", "")) if state else ""
 
 
 func _cases_by_number() -> Dictionary:
@@ -1100,6 +1154,11 @@ func _start_case() -> void:
 	_tut_seen = {}
 	esc = null
 	case_seed = randi() % 100000 + 1
+	var cdef: Dictionary = data.case_def(current_case)
+	if cdef.get("kind", "") != "endless":
+		endless_run = {}
+	if cdef.get("kind", "") == "daily":
+		case_seed = absi(hash(str(cdef["date"]))) % 100000 + 1   # the same case for everyone today
 	state = CaseState.new(data, current_case, case_seed)
 	hours_before = -1
 	notebook.clear()
@@ -1144,7 +1203,14 @@ func show_briefing() -> void:
 			_tip("gear")
 	var bh := _btn_row(v)
 	_named(_button(bh, loc.s("accept_case"), _accept_case, "primary", false, "cuffs"), "AcceptButton")
-	_button(bh, loc.s("back"), show_cases)
+	_button(bh, loc.s("back"), _briefing_back)
+
+
+func _briefing_back() -> void:
+	if _kind() != "":
+		show_menu()
+	else:
+		show_cases()
 
 
 ## PC briefing (ADR-0016): one card, two columns, all on screen. Left: the case.
@@ -1167,7 +1233,7 @@ func _briefing_desktop() -> void:
 			_tip("gear")
 	_spacer(right)
 	var bh := _hbox(right, 10)
-	_button(bh, loc.s("back"), show_cases).custom_minimum_size = Vector2(150, 0)
+	_button(bh, loc.s("back"), _briefing_back).custom_minimum_size = Vector2(150, 0)
 	var acc: Button = _named(_button(bh, loc.s("accept_case"), _accept_case, "primary", false, "cuffs"), "AcceptButton")
 	acc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -1190,8 +1256,11 @@ func _briefing_info(v: VBoxContainer) -> void:
 	_chip(chips, loc.s("obj_" + state.objective), Style.NAVY)
 	_chip(chips, loc.s("chip_difficulty", {"n": arc}), Style.CORAL)
 	_chip(chips, loc.s("chip_cities", {"n": cd["route"].size()}), Style.SKY)
-	_chip(chips, loc.s("chip_radius", {"km": int(state.radius_km)}), Style.NAVY)
 	_chip(chips, loc.s("chip_hours", {"h": state.budget}), Style.GREEN)
+	if _kind() == "endless":
+		_chip(chips, loc.s("chip_endless", {"n": endless_run.get("solved", 0), "best": progress.endless_best}), Style.ROSE)
+	elif _kind() == "daily":
+		_chip(chips, loc.s("chip_streak", {"n": progress.streak_now(_today())}), Style.ROSE)
 	_label(v, loc.s("objective"), 13, Style.MUTED, "ui_bold")
 	var lines := [loc.s("objective_1"), loc.s("objective_2"), loc.s("objective_3") if state.objective == "pursuit" else loc.s("obj_%s_desc" % state.objective)]
 	for i in range(3):
@@ -1957,6 +2026,7 @@ func _reveal_texts(spot: String, clue: Dictionary) -> Dictionary:
 		"game_hint_voice": loc.s("game_hint_voice"), "game_hint_focus": loc.s("game_hint_focus"),
 		"game_hint_interrogate": "", "game_hint_order": loc.s("game_hint_order"),
 		"voice_hint": loc.s("voice_hint"), "voice_ref": loc.s("voice_ref"), "focus_hint": loc.s("focus_hint"),
+		"lens_hint": loc.s("lens_hint"), "lens_status": loc.s("lens_status"), "lens_status_found": loc.s("lens_status_found"),
 		"order_hint": loc.s("order_hint"), "interro_status": loc.s("interro_status"),
 		"mood_nervous": loc.s("mood_nervous"), "mood_greedy": loc.s("mood_greedy"), "mood_proud": loc.s("mood_proud"),
 		"tone_nervous": loc.s("tone_nervous"), "tone_greedy": loc.s("tone_greedy"), "tone_proud": loc.s("tone_proud"),
@@ -1968,7 +2038,7 @@ func _reveal_texts(spot: String, clue: Dictionary) -> Dictionary:
 
 
 ## Alternate between the classic reveal and a second interactive mini-game (ADR-0012).
-const VARIANTS := {"wiretap": ["", "voice"], "cctv": ["", "focus"], "contact": ["", "interrogate"], "money": ["", "order"]}
+const VARIANTS := {"wiretap": ["", "voice"], "cctv": ["lens"], "contact": ["", "interrogate"], "money": ["", "order"]}
 
 
 func _pick_variant(kind: String, img) -> String:
@@ -2422,7 +2492,8 @@ func show_travel() -> void:
 	# Departures
 	var dh := _hbox(board_col, 8)
 	dh.add_child(_icon("plane", Style.NAVY, 26))
-	_title(dh, loc.s("board_title_sea" if sea else "board_title", {"city": _city(state.current)}), 20 if compact else 22)
+	var bt := _wrap(_title(dh, loc.s("board_title_sea" if sea else "board_title", {"city": _city(state.current)}), 20 if compact else 22))
+	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_wrap(_label(board_col, loc.s("board_help"), 13, Style.INK2))
 	if state.is_split_city():
 		_wrap(_label(board_col, loc.s("split_travel"), 13, Style.GOLD.darkened(0.3), "ui_bold"))
@@ -2478,7 +2549,9 @@ func show_travel() -> void:
 
 
 ## A row of the departures board: tap to see the country in the almanac; ✕ to cross it out.
-func _flight_row(f: Dictionary) -> Control:
+func _flight_row(f: Dictionary, refresh := Callable()) -> Control:
+	if not refresh.is_valid():
+		refresh = show_travel
 	var cid: String = f["city"]
 	var h := HBoxContainer.new()
 	h.name = "Flight_" + cid
@@ -2512,7 +2585,7 @@ func _flight_row(f: Dictionary) -> Control:
 	b.pressed.connect(func():
 		board_pick = cid
 		Sfx.play("click", -8.0)
-		show_travel()
+		refresh.call()
 		_coach_update.call_deferred())
 	h.add_child(b)
 	if not f.get("back", false) and not f["cancelled"]:
@@ -2526,7 +2599,7 @@ func _flight_row(f: Dictionary) -> Control:
 			board_struck[cid] = not board_struck.get(cid, false)
 			if board_struck[cid] and board_pick == cid:
 				board_pick = ""
-			show_travel())
+			refresh.call())
 		h.add_child(x)
 	return h
 
@@ -3096,13 +3169,24 @@ func _pts(city_ids: Array) -> Array:
 func show_results() -> void:
 	screen = "results"
 	_chrome(loc.s("results"), true)
+	var won: bool = state.status == "won"
+	var new_best := false
 	if not recorded:
 		recorded = true
 		var old_rank: String = loc.t(progress.rank())
-		progress.record(state.case_def["id"], state.stars())
+		match _kind():
+			"daily":
+				progress.record_daily(str(state.case_def["date"]), state.stars())
+			"endless":
+				if won:
+					endless_run["solved"] = int(endless_run.get("solved", 0)) + 1
+				new_best = progress.record_endless(int(endless_run.get("solved", 0)))
+				endless_run["new_best"] = new_best
+			_:
+				progress.record(state.case_def["id"], state.stars())
+		_collect(won)
 		progress.save_file()
 		promoted = loc.t(progress.rank()) != old_rank
-	var won: bool = state.status == "won"
 	var culprit: Dictionary = data.suspects[state.culprit()]
 	var art: Control
 	var line1: String = loc.s(state.status)
@@ -3119,9 +3203,12 @@ func show_results() -> void:
 			line1 = loc.s("won_rescue", {"name": culprit["name"]}) if state.objective == "rescue" else loc.s("won", {"name": culprit["name"]})
 	var v := _result_card(won, loc.s("stamp_won") if won else loc.s("stamp_lost"), line1,
 		loc.s(chase_result) if (chase_result != "" and won) else "", state.stars(), loc.s("stars_rule_recover") if state.objective == "recover" else loc.s("stars_rule"),
-		loc.s("summary", {"used": state.hours_used, "budget": state.budget, "misses": state.misses, "km": int(state.avg_precision_km())}), art,
+		loc.s("summary", {"used": state.hours_used, "budget": state.budget, "misses": state.misses}), art,
 		_pts(state.route().slice(0, state.stop + 1)))
 	var bh := _btn_row(v)
+	if _kind() != "":
+		_special_results(v, bh, won)
+		return
 	_button(bh, loc.s("menu"), show_menu)
 	_button(bh, loc.s("play_again"), _start_case)
 	var nxt = _cases_by_number().get(int(state.case_def["number"]) + 1)
@@ -3134,6 +3221,143 @@ func show_results() -> void:
 	if won and not outro_played:
 		outro_played = true
 		_play_story.call_deferred("outro")
+
+
+var collection_tab := "postcards"
+
+
+func show_collection() -> void:
+	screen = "collection"
+	state = null
+	esc = null
+	_chrome(loc.s("collection_title"), true)
+	var col := _scroll(page)
+	var cities: Array = data.cities.keys().filter(func(c): return (data.cities[c].get("clues", []) as Array).size() >= 3)
+	cities.sort_custom(func(a, b): return _city(a) < _city(b))
+	var thieves: Array = data.suspects.keys()
+	thieves.sort_custom(func(a, b): return str(data.suspects[a]["name"]) < str(data.suspects[b]["name"]))
+	var have_c: int = cities.filter(func(c): return c in progress.postcards).size()
+	var have_t: int = thieves.filter(func(t): return t in progress.caught).size()
+	var top := _hbox(col, 10)
+	for tab in ["postcards", "thieves"]:
+		var txt: String = loc.s("collection_" + tab, {"n": have_c if tab == "postcards" else have_t, "max": cities.size() if tab == "postcards" else thieves.size()})
+		var b: Button = _named(_button(top, txt, func():
+			collection_tab = tab
+			show_collection(), "dark" if collection_tab == tab else "secondary"), "Tab_" + tab)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not compact:
+		_button(top, loc.s("back"), show_menu).custom_minimum_size = Vector2(150, 0)
+	_wrap(_label(col, loc.s("collection_help_" + collection_tab), 14, Style.INK2))
+	var g := GridContainer.new()
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(g)
+	var w := _vp().x
+	if collection_tab == "postcards":
+		g.columns = 9 if not compact else (3 if w < 560 else 5)
+		for c in cities:
+			g.add_child(_postcard(c, c in progress.postcards))
+	else:
+		g.columns = 8 if not compact else (3 if w < 560 else 5)
+		for t in thieves:
+			g.add_child(_thief_card(t, t in progress.caught))
+	if compact:
+		_button(col, loc.s("back"), show_menu, "primary")
+
+
+func _postcard(city: String, have: bool) -> Control:
+	var p := PanelContainer.new()
+	p.name = "Postcard_" + city
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.custom_minimum_size = Vector2(0, 104 if not compact else 112)
+	p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE if have else Style.BG2, 12, 0, Style.LINE, 1, false))
+	var img = (data.cities[city].get("street") as Dictionary).get("image") if data.cities[city].get("street") is Dictionary else null
+	if have and img != null and ResourceLoader.exists(img):
+		var tr := TextureRect.new()
+		tr.texture = load(img)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(tr)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_END
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	if not have:
+		var q := _label(v, "?", 30, Style.MUTED, "display")
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var band := PanelContainer.new()
+	band.add_theme_stylebox_override("panel", Style.box(Color(0.06, 0.1, 0.17, 0.72) if have else Color.TRANSPARENT, 0, 5, Color.TRANSPARENT, 0, false))
+	v.add_child(band)
+	var l := _label(band, _city(city), 12, Color.WHITE if have else Style.MUTED, "ui_bold")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return p
+
+
+func _thief_card(sid: String, have: bool) -> Control:
+	var p := PanelContainer.new()
+	p.name = "Thief_" + sid
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE if have else Style.BG2, 12, 6, Style.LINE, 1, false))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	p.add_child(v)
+	var portrait := SuspectPortrait.new()
+	portrait.custom_minimum_size = Vector2(0, 92 if not compact else 100)
+	portrait.setup(data.suspects[sid], false)
+	if not have:
+		portrait.modulate = Color(0.1, 0.12, 0.16, 0.35)   # silhouette until caught
+	v.add_child(portrait)
+	var l := _label(v, str(data.suspects[sid]["name"]) if have else "???", 12, Style.INK if have else Style.MUTED, "ui_bold")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return p
+
+
+## Results of a daily case or an endless case: streak / run line and the right buttons.
+func _special_results(v: VBoxContainer, bh: BoxContainer, won: bool) -> void:
+	var line := ""
+	if _kind() == "daily":
+		line = loc.s("daily_result", {"n": progress.streak_now(_today())})
+	else:
+		var n := int(endless_run.get("solved", 0))
+		line = loc.s("endless_result_won" if won else "endless_result_lost", {"n": n, "best": progress.endless_best})
+		if endless_run.get("new_best", false) and not won:
+			line += "  " + loc.s("endless_new_best")
+	var lc := _card(v, 12, Color("eef5ff"), Color("cfe0ff"))
+	_wrap(_label(lc, line, 15, Style.INK, "ui_bold"))
+	if _kind() == "endless" and won:
+		var nb: Button = _named(_button(bh, loc.s("endless_next", {"n": int(endless_run["level"]) + 1}), func():
+			endless_run["level"] = int(endless_run["level"]) + 1
+			endless_run.erase("new_best")
+			_endless_case(), "primary"), "EndlessNext")
+		_button(bh, loc.s("endless_stop"), show_menu)
+		if not compact:
+			bh.move_child(nb, bh.get_child_count() - 1)
+		return
+	_button(bh, loc.s("menu"), show_menu)
+	if _kind() == "endless":
+		_named(_button(bh, loc.s("endless_again"), start_endless, "primary"), "EndlessAgain")
+	else:
+		_button(bh, loc.s("play_again"), _start_case)
+		_button(bh, loc.s("collection_btn"), show_collection, "primary")
+
+
+## Collection (ADR-0020): a postcard for every city reached, a card for every thief caught.
+func _collect(won: bool) -> void:
+	for i in range(state.stop + 1):
+		progress.add_postcard(state.route()[i])
+	if won and state.objective != "recover":
+		progress.add_caught(state.culprit())
 
 
 # ======================================================================
@@ -3193,6 +3417,8 @@ func _start_escape() -> void:
 	esc = EscapeState.new(data, current_escape, randi() % 100000 + 1)
 	esc_flight = {}
 	esc_pin = Vector2.INF
+	board_pick = ""
+	board_struck = {}
 	recorded = false
 	promoted = false
 	chase_result = ""
@@ -3213,7 +3439,6 @@ func show_escape_briefing() -> void:
 	_wrap(_label(v, loc.t(ed["heist"]), 18, Style.INK2))
 	var chips := _flow(v, 8)
 	_chip(chips, loc.s("chip_cities", {"n": ed["route"].size()}), Style.SKY)
-	_chip(chips, loc.s("chip_radius", {"km": int(ed["radius_km"])}), Style.NAVY)
 	_chip(chips, loc.s("chip_head_start", {"h": int(ed["head_start"])}), Style.GREEN)
 	_chip(chips, loc.s("chip_inspector", {"h": int(ed["inspector_hours"])}), Style.ROSE)
 	_label(v, loc.s("objective"), 13, Style.MUTED, "ui_bold")
@@ -3296,13 +3521,13 @@ func _escape_card(parent: Control, action: String) -> Control:
 	var here: Dictionary = esc.path[-1]
 	var done := false
 	match action:
-		"message", "message2", "map":
+		"message", "package":
 			done = leg_rev.has(action)
 		"clean":
 			done = here["clean"]
 		"decoy":
 			done = here["decoy"]
-	var go := action in ["message", "message2", "map"]
+	var go := action in EscapeState.GO_ACTIONS
 	var accent: Color = Style.SKY if go else Style.ROSE
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3321,6 +3546,8 @@ func _escape_card(parent: Control, action: String) -> Control:
 		var holder: Control = v
 		var l := _label(holder, _escape_text(action, leg_rev), 13, Style.INK, "mono")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if action == "package" and not here["clean"] and esc.on_route():
+			_wrap(_label(v, loc.s("esc_package_trace", {"h": EscapeState.PACKAGE_TRACE}), 12, Style.ROSE, "ui_bold"))
 		return p
 	var desc: String = loc.s("esc_desc_" + action)
 	if action == "decoy":
@@ -3336,13 +3563,10 @@ func _escape_card(parent: Control, action: String) -> Control:
 
 func _escape_text(action: String, leg_rev: Dictionary) -> String:
 	match action:
-		"message", "message2":
+		"message":
 			return "«" + loc.t(leg_rev[action]["text"]) + "»"
-		"map":
-			var names: Array = []
-			for code in leg_rev["map"]["countries"]:
-				names.append(loc.t(data.countries[code]["name"]))
-			return loc.s("esc_map_done", {"list": ", ".join(names)})
+		"package":
+			return "\n".join((leg_rev["package"]["items"] as Array).map(func(it): return "• " + ev_line(it)))
 		"clean":
 			return loc.s("esc_clean_done", {"h": EscapeState.CLEAN_BONUS})
 		"decoy":
@@ -3354,18 +3578,30 @@ func _escape_act(action: String) -> void:
 	if busy or not esc.can_act(action):
 		return
 	busy = true
+	if action == "package":
+		var items: Array = esc.leg_info[esc.stop]["package"]["items"]
+		var pk := _package_view(items)
+		_show_overlay(pk)
+		await pk.get_meta("done_signal").pressed
+		_close_overlay()
+		esc.act(action)
+		_tip("package")
+		busy = false
+		show_escape_city()
+		return
 	var preview: Dictionary = {}
-	if action in ["message", "message2", "map"]:
+	if action == "message":
 		preview = {action: esc.leg_info[esc.stop][action]}
 	var rv := ClueReveal.new()
 	_show_overlay(rv)
+	var go: bool = action in EscapeState.GO_ACTIONS
 	var texts := {
-		"title": loc.s("esc_" + action), "subtitle": loc.s("q_go" if action in ["message", "message2", "map"] else "q_slow"),
-		"icon": ESC_ICON[action], "color": Style.SKY if action in ["message", "message2", "map"] else Style.ROSE,
+		"title": loc.s("esc_" + action), "subtitle": loc.s("q_go" if go else "q_slow"),
+		"icon": ESC_ICON[action], "color": Style.SKY if go else Style.ROSE,
 		"body": _escape_text(action, preview) if not preview.is_empty() else _escape_text(action, {}),
 		"continue": loc.s("reveal_continue"), "who": loc.s("boss_who"),
 	}
-	rv.setup("message" if action in ["message", "message2"] else "note", texts)
+	rv.setup("message" if action == "message" else "note", texts)
 	await rv.done
 	_close_overlay()
 	esc.act(action)
@@ -3373,39 +3609,127 @@ func _escape_act(action: String) -> void:
 	show_escape_city()
 
 
+## The gang's package (ADR-0020): the evidence about the next safe house, drawn.
+func _package_view(items: Array) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = "PackageView"
+	var w: float = minf(680.0, _vp().x - 16.0)
+	p.custom_minimum_size = Vector2(w, 0)
+	p.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 22, 14 if compact else 22))
+	var v := _vbox(p, 10)
+	var h := _hbox(v, 10)
+	h.add_child(_icon_badge("room", Style.SKY, 40))
+	var hv := _vbox(h, 0)
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title(hv, loc.s("esc_package"), 24)
+	_label(hv, loc.s("q_go"), 12, Style.SKY, "ui_bold")
+	_wrap(_label(v, loc.s("esc_package_hint"), 14, Style.INK2))
+	var g := GridContainer.new()
+	g.columns = 2 if compact else 3
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(g)
+	for it in items:
+		var cell := _vbox(g, 3)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var evv := EvidenceView.new()
+		evv.custom_minimum_size = Vector2(0, 84 if compact else 104)
+		cell.add_child(evv)
+		evv.setup(it, ev_texts(it))
+		_wrap(_label(cell, ev_line(it), 12, Style.INK2, "ui_bold"))
+	_wrap(_label(v, loc.s("esc_package_trace", {"h": EscapeState.PACKAGE_TRACE}), 13, Style.ROSE, "ui_bold"))
+	var ok: Button = _named(_button(v, loc.s("reveal_continue"), func(): pass, "primary"), "PackageOk")
+	p.set_meta("done_signal", ok)
+	return p
+
+
 func show_escape_travel() -> void:
 	screen = "esc_travel"
-	_chrome(loc.s("flee"), true, false)
-	var parts := _globe_screen(esc.current, loc.s("esc_globe_help"), [], show_escape_city, _on_escape_fly, "esc")
-	var globe: Control = parts[0]
-	var side: VBoxContainer = parts[1]
-	var here: Dictionary = parts[2]
-	if esc_pin != Vector2.INF:
-		globe.set_pin(esc_pin.x, esc_pin.y)
-	var leg_rev: Dictionary = esc.revealed.get(esc.stop, {})
-	for m in ["message", "message2"]:
-		if leg_rev.has(m):
-			var item := PanelContainer.new()
-			item.add_theme_stylebox_override("panel", Style.box(Color("eef4ff"), 12, 10, Color.TRANSPARENT, 0, false))
-			side.add_child(item)
-			_label(item, "«" + loc.t(leg_rev[m]["text"]) + "»", 13, Style.INK, "mono")
-	if leg_rev.has("map"):
-		_label(side, loc.s("esc_map_title"), 13, Style.NAVY, "ui_bold")
-		_country_chips(side, leg_rev["map"]["countries"], globe)
+	_chrome(loc.s("flee"), true, compact)
+	var flights: Array = esc.board()
+	if board_pick != "" and not flights.any(func(f): return f["city"] == board_pick):
+		board_pick = ""
+	var ev_col: VBoxContainer
+	var board_col: VBoxContainer
+	var alm_col: VBoxContainer
+	var foot: BoxContainer
+	if compact:
+		var col := _vbox(page, 10)
+		board_col = _card(col, 12)
+		ev_col = _card(col, 12)
+		alm_col = _card(col, 12)
+		foot = _hbox(col, 8)
 	else:
-		_label(side, loc.s("esc_no_map"), 13, Style.MUTED)
-	var info := _travel_info(parts)
-	var fly := _travel_buttons(parts, "dark", _on_escape_fly, show_escape_city)
-	_wire_pin(globe, here, info, fly, true)
+		var outer := _vbox(page, 10)
+		outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var row := _hbox(outer, 12)
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		ev_col = _card(row, 14)
+		(ev_col.get_parent() as Control).custom_minimum_size.x = 330
+		board_col = _card(row, 14)
+		(board_col.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		alm_col = _card(row, 14)
+		(alm_col.get_parent() as Control).custom_minimum_size.x = 330
+		var fc := _card(outer, 10)
+		foot = _hbox(fc, 10)
+	board_col.name = "Departures"
+	ev_col.name = "FoundHere"
+	alm_col.name = "Almanac"
+	var dh := _hbox(board_col, 8)
+	dh.add_child(_icon("plane", Style.NAVY, 26))
+	var bt := _wrap(_title(dh, loc.s("board_title", {"city": _city(esc.current)}), 20 if compact else 22))
+	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wrap(_label(board_col, loc.s("esc_board_help"), 13, Style.INK2))
+	var rows := _vbox(board_col, 6)
+	rows.name = "BoardRows"
+	for f in flights:
+		rows.add_child(_flight_row(f, show_escape_travel))
+	# What the gang told you
+	_label(ev_col, loc.s("esc_from_gang").to_upper(), 11, Style.NAVY, "ui_bold")
+	var leg_rev: Dictionary = esc.revealed.get(esc.stop, {})
+	if leg_rev.is_empty():
+		_wrap(_label(ev_col, loc.s("esc_nothing_yet"), 13, Style.MUTED))
+	if leg_rev.has("message"):
+		_wrap(_label(ev_col, "«" + loc.t(leg_rev["message"]["text"]) + "»", 12 if not compact else 13, Style.INK, "mono"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	ev_col.add_child(grid)
+	for it in esc.package_items():
+		var cell := _vbox(grid, 2)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var evv := EvidenceView.new()
+		evv.custom_minimum_size = Vector2(0, 70 if compact else 78)
+		cell.add_child(evv)
+		evv.setup(it, ev_texts(it))
+		_wrap(_label(cell, ev_line(it), 11, Style.INK2, "ui_bold"))
+	_build_almanac(alm_col, flights)
+	var fly_text: String = loc.s("board_pick_one")
+	for f in flights:
+		if f["city"] == board_pick:
+			fly_text = loc.s("esc_board_fly", {"city": _city(board_pick), "h": esc.flight_hours(board_pick)})
+	if compact:
+		_button(foot, loc.s("back"), show_escape_city)
+		var fb := _shrinkable(_button(foot, fly_text, _on_escape_fly, "dark", board_pick == "", "globe"))
+		fb.name = "FlyButton"
+	else:
+		_button(foot, loc.s("back"), show_escape_city).custom_minimum_size = Vector2(130, 0)
+		_spacer(foot, false)
+		var fb2 := _button(foot, fly_text, _on_escape_fly, "dark", board_pick == "", "globe")
+		fb2.name = "FlyButton"
+		fb2.custom_minimum_size = Vector2(320, 0)
 
 
 func _on_escape_fly() -> void:
-	if esc_pin == Vector2.INF or flying or _city_at(esc_pin) == esc.current:
+	if board_pick == "" or flying or board_pick == esc.current:
 		return
 	flying = true
 	coach.hide_step()
 	var from: Dictionary = data.cities[esc.current]
-	esc_flight = esc.travel_to_pin(esc_pin.x, esc_pin.y)
+	esc_flight = esc.travel_to_city(board_pick)
+	board_pick = ""
+	board_struck = {}
 	esc_pin = Vector2.INF
 	await _animate_flight(from, data.cities[esc.current])
 	if esc.status != "caught":
@@ -3595,7 +3919,7 @@ func _tut_args(extra: Dictionary) -> Dictionary:
 		"board": loc.s("board"), "arrest": loc.s("arrest"), "cross": loc.s("cross_out"),
 		"start": loc.s("chase_start"), "start_esc": loc.s("start_escape"), "flee": loc.s("flee"),
 		"esc_start": loc.s("esc_chase_start"), "wiretap": loc.s("spot_wiretap"), "money": loc.s("spot_money"),
-		"message": loc.s("esc_message"), "map": loc.s("esc_map"), "clean": loc.s("esc_clean"), "decoy": loc.s("esc_decoy"),
+		"message": loc.s("esc_message"), "package": loc.s("esc_package"), "clean": loc.s("esc_clean"), "decoy": loc.s("esc_decoy"),
 	}
 	a.merge(extra, true)
 	return a
@@ -3787,16 +4111,20 @@ func _tut_fugitive() -> Dictionary:
 				var args := _city_args(answer)
 				args["clue"] = _unstop(loc.t(rev["message"]["text"]))
 				return {"id": "esc_clue", "key": "tut_esc_clue", "ok": true, "args": args}
-			if e.stop == 0 and not rev.has("map"):
-				return {"id": "esc_map", "key": "tut_esc_map", "target": "Act_map"}
+			if e.stop == 0 and not rev.has("package"):
+				return {"id": "esc_package", "key": "tut_esc_package", "target": "Act_package"}
 			if e.stop == 0 and not _tut_seen.has("esc_time"):
 				return {"id": "esc_time", "key": "tut_esc_time", "ok": true}
 			return {"id": "esc_flee_%d" % e.stop, "key": "tut_esc_flee", "target": "FleeButton"}
 		"esc_travel":
 			if not e.on_route():
 				return {"id": "esc_wrong_travel", "key": "tut_esc_pick_self"}
-			var rev2: Dictionary = e.revealed.get(e.stop, {})
-			return _tut_travel_step("esc_", e.route()[e.stop + 1], e.stop == 0, rev2.has("map"))
+			var answer2: String = e.route()[e.stop + 1]
+			if board_pick != "":
+				return {"id": "esc_board_fly", "key": "tut_esc_board_fly", "target": "FlyButton"}
+			if e.stop == 0:
+				return {"id": "esc_board_pick", "key": "tut_esc_board_pick", "target": "Pick_" + answer2, "args": _city_args(answer2)}
+			return {"id": "esc_pick_self", "key": "tut_esc_pick_self"}
 		"esc_chase":
 			var b := _find("StartChase") as Button
 			if b and not b.disabled:

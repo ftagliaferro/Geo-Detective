@@ -15,6 +15,13 @@ var stars: Dictionary = {}   # case_id -> best stars (0..3); 0 = played but not 
 var flags: Dictionary = {}   # e.g. "tutorial_detective_done": true (old saves have none)
 var loadout: Array = []      # gear ids chosen for the next case (ADR-0015 §5)
 var path: String = SAVE_PATH
+# ADR-0020: daily case, endless run, collection
+var daily: Dictionary = {}    # "YYYY-MM-DD" -> best stars that day (0 = played, not solved)
+var streak := 0               # days in a row with the daily case solved
+var streak_last := ""         # date of the last solved daily case
+var endless_best := 0         # most cases solved in one endless run
+var postcards: Array = []     # city ids reached on the trail
+var caught: Array = []        # suspect ids arrested
 
 
 func _init(p_path: String = SAVE_PATH) -> void:
@@ -25,6 +32,12 @@ func load_file() -> void:
 	stars = {}
 	flags = {}
 	loadout = []
+	daily = {}
+	streak = 0
+	streak_last = ""
+	endless_best = 0
+	postcards = []
+	caught = []
 	if not FileAccess.file_exists(path):
 		return
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -40,12 +53,28 @@ func load_file() -> void:
 	if parsed is Dictionary and parsed.get("loadout") is Array:
 		for g in parsed["loadout"]:
 			loadout.append(str(g))
+	if not parsed is Dictionary:
+		return
+	if parsed.get("daily") is Dictionary:
+		for k in parsed["daily"]:
+			daily[str(k)] = int(parsed["daily"][k])
+	streak = int(parsed.get("streak", 0))
+	streak_last = str(parsed.get("streak_last", ""))
+	endless_best = int(parsed.get("endless_best", 0))
+	for key in ["postcards", "caught"]:
+		if parsed.get(key) is Array:
+			var arr: Array = get(key)
+			for x in parsed[key]:
+				if not str(x) in arr:
+					arr.append(str(x))
 
 
 func save_file() -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"version": 1, "stars": stars, "flags": flags, "loadout": loadout}))
+		f.store_string(JSON.stringify({"version": 1, "stars": stars, "flags": flags, "loadout": loadout,
+			"daily": daily, "streak": streak, "streak_last": streak_last, "endless_best": endless_best,
+			"postcards": postcards, "caught": caught}))
 
 
 func flag(key: String) -> bool:
@@ -89,3 +118,48 @@ func rank() -> Dictionary:
 		if total_stars() >= int(r[0]):
 			current = r[1]
 	return current
+
+
+# ----------------------------------------------------------- ADR-0020
+
+## Result of the daily case of `date`. A solved day right after the last one grows the streak.
+func record_daily(date: String, earned: int) -> void:
+	daily[date] = max(int(daily.get(date, 0)), earned)
+	if earned <= 0 or streak_last == date:
+		return
+	streak = streak + 1 if streak_last != "" and _days_between(streak_last, date) == 1 else 1
+	streak_last = date
+
+
+## The streak shown today: it is broken once a whole day passed without solving it.
+func streak_now(today: String) -> int:
+	if streak_last == "" or _days_between(streak_last, today) > 1:
+		return 0
+	return streak
+
+
+func record_endless(solved: int) -> bool:
+	if solved > endless_best:
+		endless_best = solved
+		return true
+	return false
+
+
+func add_postcard(city: String) -> bool:
+	if city in postcards:
+		return false
+	postcards.append(city)
+	return true
+
+
+func add_caught(suspect: String) -> bool:
+	if suspect in caught:
+		return false
+	caught.append(suspect)
+	return true
+
+
+static func _days_between(a: String, b: String) -> int:
+	var ta := Time.get_unix_time_from_datetime_string(a + "T12:00:00")
+	var tb := Time.get_unix_time_from_datetime_string(b + "T12:00:00")
+	return int(round((tb - ta) / 86400.0))

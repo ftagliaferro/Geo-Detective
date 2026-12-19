@@ -5,15 +5,23 @@
 ## city at t = head_start. For every later city on the *real* trail she arrives
 ## after investigating the previous one (inspector_hours, +CLEAN_BONUS if tracks
 ## were cleaned, +DECOY_BONUS if a false lead was planted) and flying there.
+## ADR-0020: the gang's package holds physical evidence about the next safe house and the
+## player picks the flight on a departures board (same engine as the detective). An opened
+## package left in the room is a trace: unless you clean up, she reads it and gains
+## PACKAGE_TRACE hours.
 ## Off-route detours are NOT followed: she flies straight from the last real
 ## safe house, so wrong pins cost the player time. Caught when she arrives
 ## while the player is still in that city.
 extends RefCounted
 
 const Geo = preload("res://core/geo.gd")
+const Evidence = preload("res://core/evidence.gd")
 
-const ACTIONS := ["message", "message2", "map", "clean", "decoy"]
-const COST := {"message": 1, "message2": 2, "map": 2, "clean": 3, "decoy": 2}
+const ACTIONS := ["message", "package", "clean", "decoy"]
+const GO_ACTIONS := ["message", "package"]
+const COST := {"message": 1, "package": 2, "clean": 3, "decoy": 2}
+const PACKAGE_TRACE := 4        # hours she gains in a city where you left an opened package
+const CASE_LEVEL := [2, 5, 8, 11, 14]   # escape number -> detective case difficulty for the board
 const CLEAN_BONUS := 6
 const DECOY_BONUS := 10
 const MAX_DECOYS := 2
@@ -27,8 +35,8 @@ var rng := RandomNumberGenerator.new()
 var now := 0
 var stop := 0
 var current := ""
-var path: Array = []          # [{city, on_route, clean, decoy}]
-var leg_info: Array = []      # per leg: {message, message2, map}
+var path: Array = []          # [{city, on_route, clean, decoy, package}]
+var leg_info: Array = []      # per leg: {message, package, board}
 var revealed: Dictionary = {} # leg index -> {action: payload}
 var decoys_left := MAX_DECOYS
 var wrong_flights := 0
@@ -43,7 +51,7 @@ func _init(p_data, escape_id: String, p_seed: int = 0) -> void:
 	def = data.escapes[escape_id]
 	rng.seed = p_seed if p_seed != 0 else hash(escape_id)
 	current = route()[0]
-	path.append({"city": current, "on_route": true, "clean": false, "decoy": false})
+	path.append({"city": current, "on_route": true, "clean": false, "decoy": false, "package": false})
 	_prepare()
 
 
@@ -72,6 +80,8 @@ func inspector_eta() -> float:
 	for i in range(1, anchors.size()):
 		var a: Dictionary = anchors[i - 1]
 		var inv := float(def["inspector_hours"]) + (CLEAN_BONUS if a["clean"] else 0) + (DECOY_BONUS if a["decoy"] else 0)
+		if a.get("package", false) and not a["clean"]:
+			inv -= PACKAGE_TRACE
 		t += inv + _flight(a["city"], anchors[i]["city"])
 	return t
 
@@ -85,7 +95,7 @@ func can_act(action: String) -> bool:
 	if status != "playing" or not action in ACTIONS:
 		return false
 	var leg := stop
-	if action in ["message", "message2", "map"]:
+	if action in GO_ACTIONS:
 		return stop < last_stop() and not revealed.get(leg, {}).has(action)
 	# clean / decoy only make sense on the real trail and once per city
 	var here: Dictionary = path[-1]
@@ -102,11 +112,13 @@ func act(action: String, discount := 0) -> Dictionary:
 	now += maxi(1, int(COST[action]) - discount)
 	var payload: Dictionary = {}
 	match action:
-		"message", "message2", "map":
+		"message", "package":
 			payload = leg_info[stop][action]
 			if not revealed.has(stop):
 				revealed[stop] = {}
 			revealed[stop][action] = payload
+			if action == "package":
+				path[-1]["package"] = true
 		"clean":
 			path[-1]["clean"] = true
 			payload = {"kind": "clean"}
@@ -148,12 +160,39 @@ func travel_to_pin(lat: float, lon: float) -> Dictionary:
 		stop += 1
 	else:
 		wrong_flights += 1
-	path.append({"city": current, "on_route": r["hit"], "clean": false, "decoy": false})
+	path.append({"city": current, "on_route": r["hit"], "clean": false, "decoy": false, "package": false})
 	_check()
 	if status == "playing" and r["hit"] and stop == last_stop():
 		chase_needed = lead() < CHASE_THRESHOLD
 		status = "chase" if chase_needed else "escaped"
 	return r
+
+
+## Departures from where you are: the flights of this leg (not the one to here).
+func board() -> Array:
+	if status != "playing" or stop >= last_stop():
+		return []
+	var out: Array = []
+	for f in leg_info[stop]["board"]:
+		if f["city"] == current:
+			continue
+		var g: Dictionary = f.duplicate()
+		g["cancelled"] = false
+		out.append(g)
+	return out
+
+
+func travel_to_city(id: String) -> Dictionary:
+	if not data.cities.has(id):
+		return {}
+	var c: Dictionary = data.cities[id]
+	return travel_to_pin(float(c["lat"]), float(c["lon"]))
+
+
+## Evidence in the opened package of this leg (empty until opened).
+func package_items() -> Array:
+	var rev: Dictionary = revealed.get(stop, {})
+	return rev["package"]["items"] if rev.has("package") else []
 
 
 ## Passport control on arrival at some safe houses (ADR-0011).
@@ -203,6 +242,8 @@ func _flight(a: String, b: String) -> int:
 
 func _prepare() -> void:
 	var tiers: Array = def["tiers"]
+	var erng := RandomNumberGenerator.new()
+	erng.seed = rng.seed ^ 0x51f15e
 	leg_info.clear()
 	for i in range(1, last_stop()):
 		checkpoints[i] = i % 2 == 0 or rng.randf() < 0.35
@@ -214,9 +255,14 @@ func _prepare() -> void:
 		var second_pool := Geo.clues_in_tiers(nxt["clues"], ct, ct).filter(func(c): return c != first)
 		if second_pool.is_empty():
 			second_pool = pool if not pool.is_empty() else [first]
+		var here: String = route()[i]
+		var suggest: Array = Geo.suggest_countries(data.countries, str(nxt.get("country_code", "")), int(tiers[1]), rng,
+			Geo.landable_countries(data.cities, [str(data.cities[here].get("country_code", ""))]))
+		var lv_case: int = CASE_LEVEL[clampi(int(def.get("number", 1)) - 1, 0, CASE_LEVEL.size() - 1)]
+		var ev: Dictionary = Evidence.plan_leg(data, erng, lv_case, here, [route()[i + 1]], suggest, false)
 		leg_info.append({
 			"message": {"kind": "message", "text": first},
 			"message2": {"kind": "message", "text": second_pool[rng.randi_range(0, second_pool.size() - 1)]},
-			"map": {"kind": "map", "countries": Geo.suggest_countries(data.countries, str(nxt.get("country_code", "")), int(tiers[1]), rng,
-				Geo.landable_countries(data.cities, [str(data.cities[route()[i]].get("country_code", ""))]))},
+			"package": {"kind": "package", "items": ev["items"]},
+			"board": ev["board"],
 		})

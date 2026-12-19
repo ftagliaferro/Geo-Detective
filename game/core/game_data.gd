@@ -13,6 +13,7 @@ var facts: Dictionary = {}     # combined clues (ADR-0015 §7)
 var hideout: Dictionary = {}   # recover objective places
 var events: Dictionary = {}    # event and reaction cards
 var story: Dictionary = {}     # scenes, gang files, thief messages
+var generated: Dictionary = {} # daily / endless cases made at run time (ADR-0020)
 
 
 func load_all(base: String = "res://data") -> void:
@@ -35,6 +36,11 @@ func load_all(base: String = "res://data") -> void:
 	hideout = _read(base + "/hideout.json")
 	events = _read(base + "/events.json")
 	story = _read(base + "/story.json")
+
+
+## A campaign case or a generated one.
+func case_def(id: String) -> Dictionary:
+	return cases[id] if cases.has(id) else generated[id]
 
 
 static func _index(items: Array) -> Dictionary:

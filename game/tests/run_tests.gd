@@ -11,6 +11,7 @@ const RoofChase = preload("res://ui/roof_chase.gd")
 const ClueReveal = preload("res://ui/clue_reveal.gd")
 const Progress = preload("res://core/progress.gd")
 const EscapeState = preload("res://core/escape_state.gd")
+const CaseGen = preload("res://core/case_gen.gd")
 
 var passed := 0
 var failed := 0
@@ -412,7 +413,6 @@ func test_every_chip_lands_where_chosen() -> void:
 		for eid in data.escapes:
 			var e = EscapeState.new(data, eid, seed_value)
 			for i in range(e.last_stop()):
-				_check_chip_landings("%s/%d leg %d" % [eid, seed_value, i], e, e.leg_info[i]["map"]["countries"])
 				e.now = 0
 				var nxt: Dictionary = data.cities[e.route()[i + 1]]
 				e.travel_to_pin(nxt["lat"], nxt["lon"])
@@ -443,11 +443,6 @@ func test_every_suggestion_is_landable() -> void:
 			for i in range(s.last_stop()):
 				_check_landable("%s/%d leg %d" % [cid, seed_value, i], s.plan_at(i)["suggest"],
 					data.cities[s.route()[i]]["country_code"], data.cities[s.route()[i + 1]]["country_code"])
-		for eid in data.escapes:
-			var e = EscapeState.new(data, eid, seed_value)
-			for i in range(e.route().size() - 1):
-				_check_landable("%s/%d leg %d" % [eid, seed_value, i], e.leg_info[i]["map"]["countries"],
-					data.cities[e.route()[i]]["country_code"], data.cities[e.route()[i + 1]]["country_code"])
 
 
 func test_contact_gives_other_destination_clue() -> void:
@@ -536,20 +531,77 @@ func test_every_escape_winnable() -> void:
 		check(e.stars() >= 2, "%s: clean run earns 2+ stars (got %d)" % [eid, e.stars()])
 
 
-func test_escape_map_contains_destination() -> void:
+func test_escape_board_and_package() -> void:
+	const Evidence = preload("res://core/evidence.gd")
 	for eid in data.escapes:
-		var e = EscapeState.new(data, eid, 4)
-		for i in range(e.last_stop()):
-			var target: String = data.cities[e.route()[i + 1]]["country_code"]
-			check(target in e.leg_info[i]["map"]["countries"], "%s leg %d: map includes destination" % [eid, i])
+		for sd in range(1, 21):
+			var e = EscapeState.new(data, eid, sd)
+			for i in range(e.last_stop()):
+				var target: String = e.route()[i + 1]
+				var board: Array = e.leg_info[i]["board"]
+				var cities: Array = board.map(func(f): return f["city"])
+				var tag := "%s/%d leg %d" % [eid, sd, i]
+				check(target in cities and not e.route()[i] in cities, "%s: the safe house is on the board, here is not" % tag)
+				var items: Array = e.leg_info[i]["package"]["items"]
+				check(not items.is_empty(), "%s: the package holds evidence" % tag)
+				var left: Array = cities.duplicate()
+				for it in items:
+					var fits := Evidence.fits_list(data, it, board)
+					check(target in fits, "%s: package evidence fits the safe house" % tag)
+					left = left.filter(func(x): return x in fits)
+				check(left == [target], "%s: the whole package names the safe house (%s)" % [tag, left])
+				e.now = 0
+				e.travel_to_city(target)
+				check(e.stop == i + 1, "%s: boarding the right flight advances" % tag)
+
+
+func test_escape_package_leaves_a_trace() -> void:
+	var a = EscapeState.new(data, "escape_02", 5)
+	var b = EscapeState.new(data, "escape_02", 5)
+	var c = EscapeState.new(data, "escape_02", 5)
+	b.act("package")
+	c.act("package")
+	c.act("clean")
+	for s in [a, b, c]:
+		s.travel_to_city(s.route()[1])
+	var base: float = a.inspector_eta()
+	check(is_equal_approx(b.inspector_eta(), base - EscapeState.PACKAGE_TRACE), "an opened package left behind speeds her up")
+	check(is_equal_approx(c.inspector_eta(), base + EscapeState.CLEAN_BONUS), "cleaning up removes the trace and slows her down")
+	check(not b.can_act("package") or b.stop == 1, "one package per leg")
+	check(b.package_items().is_empty(), "a new leg starts with its package unopened")
+
+
+func test_escape_evidence_bot_escapes() -> void:
+	# Reads only the package (never the riddle), cleans up, picks the one flight that fits.
+	const Evidence = preload("res://core/evidence.gd")
+	var stars := []
+	for eid in data.escapes:
+		for sd in [1, 2, 3, 4]:
+			var e = EscapeState.new(data, eid, sd)
+			while e.status == "playing" and e.stop < e.last_stop():
+				e.act("package")
+				e.act("clean")
+				var board: Array = e.board()
+				var left: Array = board.map(func(f): return f["city"])
+				for it in e.package_items():
+					var fits := Evidence.fits_list(data, it, board)
+					left = left.filter(func(x): return x in fits)
+				check(left.size() == 1 and left[0] == e.route()[e.stop + 1], "%s/%d: the package leads to the safe house" % [eid, sd])
+				e.travel_to_city(left[0])
+				if e.has_checkpoint():
+					e.resolve_checkpoint(true)
+			if e.status == "chase":
+				e.finish_chase(true)
+			check(e.status == "escaped", "%s/%d: reading the package and cleaning up still escapes (lead %.1f)" % [eid, sd, e.lead()])
+			stars.append(e.stars())
+	print("  evidence-reading fugitive stars: %s" % [stars])
 
 
 func test_escape_chase_when_close() -> void:
 	var e = EscapeState.new(data, "escape_05", 2)
 	for i in range(e.last_stop()):
 		e.act("message")
-		e.act("message2")
-		e.act("map")
+		e.act("package")
 		if e.status != "playing":
 			break
 		_epin(e, e.route()[i + 1])
@@ -754,6 +806,26 @@ func test_voice_and_focus_variants_build() -> void:
 		slow._process(0.05)
 	check(slow._game_over and not slow.bonus, "focusing too late gives no bonus")
 	slow.queue_free()
+
+
+func test_lens_variant() -> void:
+	var rv = _reveal("cctv", "lens")
+	check(rv.variant == "lens" and not rv._game_over and rv._timer_bar == null, "lens variant starts, with no clock")
+	rv.lens_at(Vector2(0.1, 0.5))
+	check(not rv._game_over and not rv._body.visible, "one look is not enough to read the report")
+	rv._elapsed = 999.0
+	rv.debug_sweep(false)
+	check(rv._game_over and rv._body.visible, "sweeping the photo reveals the report, however long it takes")
+	check(not rv.bonus, "no bonus without spotting the detail")
+	rv.queue_free()
+	var rv2 = _reveal("cctv", "lens")
+	rv2.debug_sweep(true)
+	check(rv2._game_over and rv2.bonus, "spotting the hidden detail makes the clue cheaper")
+	rv2.queue_free()
+	var rv3 = _reveal("cctv", "lens")
+	rv3.debug_solve()
+	check(rv3._game_over, "test hook solves the lens")
+	rv3.queue_free()
 
 
 # ================= Depth update (ADR-0015) =================
@@ -1242,3 +1314,79 @@ func test_wrong_flights_are_forgiven() -> void:
 			check(lost.is_empty(), "one wrong flight (even to the farthest decoy) never loses a case: %s" % [lost])
 		else:
 			check(lost.size() <= 6, "two worst-case wrong flights are forgiven in at least 90%% of runs (lost %s)" % [lost])
+
+
+# ================= Daily case, endless, collection (ADR-0020) =================
+
+func test_generated_cases_are_fair_and_winnable() -> void:
+	var tight := 1.0
+	var lost := 0
+	var defs: Array = []
+	for d in range(60):
+		defs.append(CaseGen.daily(data, Time.get_date_string_from_unix_time(1797465600 + d * 86400)))
+	for run in [5, 17, 99]:
+		for lv in range(1, 16):
+			defs.append(CaseGen.endless(data, lv, run))
+	for def in defs:
+		data.generated[def["id"]] = def
+		var r: Array = def["route"]
+		var codes := {}
+		for i in range(r.size()):
+			check(data.cities.has(r[i]) and (data.cities[r[i]]["clues"] as Array).size() >= 3, "%s: city %s has clues" % [def["id"], r[i]])
+			if i > 0:
+				check(data.cities[r[i]]["country_code"] != data.cities[r[i - 1]]["country_code"], "%s: no same-country hop" % def["id"])
+		check(r.size() == _uniq(r).size(), "%s: no city twice" % def["id"])
+		var cul: Dictionary = data.suspects[def["culprit"]]
+		check(cul["network"] == def["network"], "%s: the thief belongs to the gang" % def["id"])
+		check(Deduction.matching(data.suspects, cul["traits"]) == [def["culprit"]], "%s: all traits name one suspect" % def["id"])
+		for sd in [1, 2, 3]:
+			var s = _bot(def["id"], sd)
+			check(s.status == "won", "%s/%d: careful bot wins a generated case (%s %d/%d h)" % [def["id"], sd, s.status, s.hours_used, s.budget])
+			if s.status != "won":
+				lost += 1
+			tight = minf(tight, float(s.hours_left()) / s.budget)
+	print("  generated cases: %d, careful bot lost %d, tightest %.0f%% hours left" % [defs.size(), lost, tight * 100.0])
+	check(tight >= 0.05, "generated cases leave the careful bot some slack")
+
+
+func _uniq(a: Array) -> Array:
+	var out: Array = []
+	for x in a:
+		if not x in out:
+			out.append(x)
+	return out
+
+
+func test_daily_case_is_the_same_for_everyone() -> void:
+	var a: Dictionary = CaseGen.daily(data, "2026-12-21")
+	var b: Dictionary = CaseGen.daily(data, "2026-12-21")
+	var c: Dictionary = CaseGen.daily(data, "2026-12-22")
+	check(a == b, "same date, same case")
+	check(a["route"] != c["route"], "next day, another route")
+	check(int(a["number"]) == CaseGen.DAILY_NUMBERS[0], "2026-12-21 is a Monday: easiest daily")
+	check(int(CaseGen.daily(data, "2026-12-27")["number"]) == CaseGen.DAILY_NUMBERS[6], "Sunday: hardest daily")
+	check(int(CaseGen.endless(data, 1, 3)["number"]) == 3 and int(CaseGen.endless(data, 40, 3)["number"]) == 15, "endless gets harder up to case 15")
+
+
+func test_progress_daily_streak_and_collection() -> void:
+	var p = Progress.new("user://test_progress_adr20.json")
+	p.load_file()
+	p.record_daily("2026-12-20", 2)
+	p.record_daily("2026-12-21", 1)
+	check(p.streak == 2 and p.streak_now("2026-12-21") == 2 and p.streak_now("2026-12-22") == 2, "two days in a row")
+	check(p.streak_now("2026-12-23") == 0, "a missed day breaks the streak")
+	p.record_daily("2026-12-21", 3)
+	check(p.streak == 2 and p.daily["2026-12-21"] == 3, "replaying a day keeps the streak and the best stars")
+	p.record_daily("2026-12-24", 0)
+	check(p.streak == 2, "an unsolved daily does not count")
+	p.record_daily("2026-12-25", 1)
+	check(p.streak == 1, "after a gap the streak starts again")
+	check(p.record_endless(4) and not p.record_endless(3) and p.endless_best == 4, "endless keeps the best run")
+	check(p.add_postcard("lisbon") and not p.add_postcard("lisbon"), "a postcard is collected once")
+	p.add_caught("dimitri_vask")
+	p.save_file()
+	var q = Progress.new("user://test_progress_adr20.json")
+	q.load_file()
+	check(q.streak == 1 and q.streak_last == "2026-12-25" and q.endless_best == 4 and q.daily.size() == 4, "daily and endless survive a reload")
+	check(q.postcards == ["lisbon"] and q.caught == ["dimitri_vask"], "collection survives a reload")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_progress_adr20.json"))

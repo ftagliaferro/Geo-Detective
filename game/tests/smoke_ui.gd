@@ -24,7 +24,9 @@ func _finish_overlay() -> void:
 	var n := _overlay_child()
 	if n == null:
 		return
-	if n.has_method("debug_solve"):
+	if n.has_meta("done_signal"):
+		n.get_meta("done_signal").pressed.emit()
+	elif n.has_method("debug_solve"):
 		n.debug_solve()
 		n.done.emit(true)
 	elif n.has_signal("done"):
@@ -87,14 +89,13 @@ func _process(_delta: float) -> bool:
 		26: _finish_overlay()
 		27: main._escape_act("message")  # boss chat
 		28: _finish_overlay()
-		29: main._escape_act("map")
+		29: main._escape_act("package")
 		30: _finish_overlay()
 		31: main._escape_act("decoy")
 		32: _finish_overlay()
 		33: main.show_escape_travel()
 		34:
-			var c2: Dictionary = main.data.cities[main.esc.route()[1]]
-			main.esc_pin = Vector2(c2["lat"], c2["lon"])
+			main.board_pick = main.esc.route()[1]
 			main._on_escape_fly()
 		35: wait = 150
 		36: _finish_overlay()            # flee cutscene
