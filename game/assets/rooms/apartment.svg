@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4e7da"/>
+      <stop offset="1" stop-color="#e9d5c2"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a97c55"/>
+      <stop offset="1" stop-color="#c19267"/>
+    </linearGradient>
+    <linearGradient id="sofa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f8f8a"/>
+      <stop offset="1" stop-color="#2f726e"/>
+    </linearGradient>
+    <linearGradient id="fridge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f7f9fb"/>
+      <stop offset="1" stop-color="#d9e0e7"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8d5c37"/>
+      <stop offset="0.5" stop-color="#a7714a"/>
+      <stop offset="1" stop-color="#8d5c37"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#3b2f2a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="0" y="0" width="800" height="440" fill="url(#wall)" stroke="none"/>
+    <rect x="626" y="210" width="174" height="90" fill="#ffffff" stroke="none"/>
+    <g stroke="#e3e8ee" stroke-width="2"><path d="M626 240H800M626 270H800M660 210v90M700 210v90M740 210v90M780 210v90"/></g>
+    <rect x="0" y="440" width="800" height="160" fill="url(#floor)" stroke="none"/>
+    <g stroke="#946a45" stroke-width="2" opacity="0.8"><path d="M0 480H800M0 525H800M0 570H800M120 440v40M380 440v40M640 440v40M40 480v45M300 480v45M560 480v45M200 525v45M460 525v45M720 525v45"/></g>
+    <rect x="0" y="430" width="800" height="12" fill="#d6b894"/>
+
+    <!-- BOOKSHELF -->
+    <ellipse cx="84" cy="472" rx="74" ry="8" fill="#000" opacity="0.15" stroke="none"/>
+    <rect x="16" y="86" width="136" height="384" fill="url(#wood)"/>
+    <g fill="#f1e3cf" stroke-width="2.5"><rect x="26" y="98" width="116" height="80"/><rect x="26" y="190" width="116" height="80"/><rect x="26" y="282" width="116" height="80"/><rect x="26" y="374" width="116" height="86"/></g>
+    <rect x="32" y="122" width="14" height="56" fill="#b8463a"/><rect x="48" y="130" width="12" height="48" fill="#2f5d7a"/><rect x="62" y="118" width="16" height="60" fill="#e8c37a"/>
+    <path d="M84 178l20-50l12 4l-20 50z" fill="#4f7a5a"/>
+    <path d="M110 178v-24q0-10 10-10h8q10 0 10 10v24z" fill="#d9725f"/>
+    <path d="M114 144q-8-22 6-26q0 14 6 18q6-18 16-14q-6 12-14 22z" fill="#5fa86a" stroke-width="2"/>
+    <rect x="34" y="218" width="96" height="52" rx="3" fill="#c9a57f"/>
+    <path d="M34 236h96" stroke="#a3734a" stroke-width="2.5"/>
+    <rect x="32" y="306" width="12" height="56" fill="#4f7a5a"/><rect x="46" y="300" width="16" height="62" fill="#2f5d7a"/><rect x="64" y="312" width="12" height="50" fill="#b8463a"/><rect x="78" y="306" width="14" height="56" fill="#3b2f2a"/>
+    <circle cx="120" cy="340" r="16" fill="#9fd1e3"/>
+    <path d="M110 334q10-8 20 0" fill="none" stroke="#3b2f2a" stroke-width="2"/>
+    <rect x="34" y="400" width="100" height="56" rx="4" fill="#e7d4bb"/>
+    <path d="M70 400v56" stroke-width="2.5"/>
+
+    <!-- PICTURE above the sofa -->
+    <rect x="208" y="104" width="150" height="110" fill="#fbf4e6" stroke="#7a5a3e" stroke-width="6"/>
+    <rect x="222" y="118" width="122" height="82" fill="#f7d9a8" stroke-width="2"/>
+    <circle cx="316" cy="142" r="14" fill="#f2994a" stroke="none"/>
+    <path d="M222 200l40-46l26 30l18-16l38 32z" fill="#3f8f8a" stroke-width="2"/>
+
+    <!-- SOFA with cushions -->
+    <ellipse cx="298" cy="474" rx="140" ry="9" fill="#000" opacity="0.18" stroke="none"/>
+    <rect x="182" y="276" width="236" height="96" rx="18" fill="url(#sofa)"/>
+    <rect x="164" y="330" width="40" height="124" rx="14" fill="#2f726e"/>
+    <rect x="396" y="330" width="40" height="124" rx="14" fill="#2f726e"/>
+    <rect x="198" y="372" width="204" height="72" rx="10" fill="#3f8f8a"/>
+    <path d="M300 374v70" stroke="#2a625e" stroke-width="2.5"/>
+    <path d="M214 300q30-10 56 2l-6 60q-30 6-54-6z" fill="#f2c14e"/>
+    <path d="M330 302q30-12 56 0l-2 58q-30 8-56-2z" fill="#e47e6a"/>
+    <rect x="182" y="452" width="10" height="16" fill="#3b2f2a"/><rect x="408" y="452" width="10" height="16" fill="#3b2f2a"/>
+
+    <!-- RUG + COFFEE TABLE -->
+    <ellipse cx="300" cy="548" rx="176" ry="40" fill="#e9c46a"/>
+    <ellipse cx="300" cy="548" rx="150" ry="28" fill="none" stroke="#c99a3a" stroke-width="4"/>
+    <path d="M124 548h-10M476 548h10" stroke="#c99a3a" stroke-width="3"/>
+    <rect x="212" y="496" width="176" height="14" rx="4" fill="#7a4d2d"/>
+    <path d="M226 510v46M374 510v46" stroke="#5b3a26" stroke-width="7"/>
+    <rect x="236" y="484" width="60" height="12" rx="2" fill="#bfe0f5" stroke-width="2.5" transform="rotate(-4 266 490)"/>
+    <rect x="244" y="478" width="56" height="10" rx="2" fill="#ffffff" stroke-width="2.5" transform="rotate(3 272 483)"/>
+    <path d="M330 496v-22h22v22z" fill="#ffffff" stroke-width="2.5"/>
+    <path d="M352 480q12 0 8 12h-8" fill="none" stroke-width="2.5"/>
+
+    <!-- PLANT -->
+    <path d="M470 400q-40-30 -30-80q24 20 30 70q2-60 30-90q14 40 -10 90q30-40 60-36q-14 36 -60 52z" fill="#5fa86a"/>
+    <path d="M470 400v-60M470 390l-16-30M472 390l22-36" fill="none" stroke="#3e7a48" stroke-width="2.5"/>
+    <path d="M446 400h52l-8 68h-36z" fill="#d9725f"/>
+    <path d="M444 396h56v10h-56z" fill="#c45f4c"/>
+    <ellipse cx="472" cy="470" rx="30" ry="5" fill="#000" opacity="0.15" stroke="none"/>
+
+    <!-- FRIDGE with magnets and notes -->
+    <ellipse cx="572" cy="472" rx="58" ry="7" fill="#000" opacity="0.18" stroke="none"/>
+    <rect x="520" y="104" width="106" height="364" rx="10" fill="url(#fridge)"/>
+    <path d="M520 226H626" stroke-width="3"/>
+    <rect x="606" y="140" width="8" height="58" rx="4" fill="#9aa4ae" stroke-width="2"/>
+    <rect x="606" y="250" width="8" height="90" rx="4" fill="#9aa4ae" stroke-width="2"/>
+    <rect x="534" y="252" width="44" height="54" fill="#fff6c7" stroke-width="2" transform="rotate(-5 556 279)"/>
+    <path d="M540 268h30M540 278h24M540 288h28" stroke="#a9a29a" stroke-width="2"/>
+    <rect x="540" y="130" width="36" height="28" fill="#bfe0f5" stroke-width="2" transform="rotate(6 558 144)"/>
+    <g stroke-width="1.5"><circle cx="556" cy="250" r="5" fill="#d84a3a"/><circle cx="560" cy="130" r="5" fill="#f2c14e"/><circle cx="548" cy="350" r="6" fill="#4f9a5a"/><circle cx="572" cy="372" r="6" fill="#2f86b8"/></g>
+
+    <!-- UPPER CABINETS -->
+    <rect x="636" y="100" width="160" height="98" rx="4" fill="#e7d4bb"/>
+    <path d="M716 100v98" stroke-width="3"/>
+    <rect x="646" y="110" width="60" height="78" rx="3" fill="#f1e3cf" stroke-width="2.5"/>
+    <rect x="726" y="110" width="60" height="78" rx="3" fill="#f1e3cf" stroke-width="2.5"/>
+    <path d="M698 160v18M734 160v18" stroke="#9aa4ae" stroke-width="5"/>
+
+    <!-- COUNTER with sink and kettle -->
+    <rect x="636" y="312" width="164" height="156" fill="#e7d4bb"/>
+    <rect x="646" y="330" width="68" height="128" rx="3" fill="#f1e3cf" stroke-width="2.5"/>
+    <rect x="724" y="330" width="68" height="58" rx="3" fill="#f1e3cf" stroke-width="2.5"/>
+    <rect x="724" y="396" width="68" height="62" rx="3" fill="#f1e3cf" stroke-width="2.5"/>
+    <path d="M700 380v22M738 358h40M738 426h40" stroke="#9aa4ae" stroke-width="5"/>
+    <rect x="630" y="298" width="170" height="16" rx="3" fill="#7a4d2d"/>
+    <path d="M748 298v-36q0-10 10-10h16" fill="none" stroke="#9aa4ae" stroke-width="5"/>
+    <path d="M728 300q30 12 60 0" fill="#9aa4ae" stroke-width="2.5"/>
+    <path d="M652 298l6-38h40l6 38z" fill="#d9725f"/>
+    <path d="M664 260q14-16 28 0" fill="none" stroke-width="3"/>
+    <path d="M698 272q16 0 14 18" fill="none" stroke-width="3"/>
+
+    <!-- PEDAL BIN -->
+    <ellipse cx="590" cy="584" rx="36" ry="6" fill="#000" opacity="0.18" stroke="none"/>
+    <path d="M560 504h60l-4 76h-52z" fill="#c9ced4"/>
+    <path d="M556 494q34-16 68 0v12h-68z" fill="#9aa4ae"/>
+    <rect x="578" y="576" width="24" height="8" rx="3" fill="#5a636d" stroke-width="2"/>
+  </g>
+</svg>

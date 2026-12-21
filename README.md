@@ -25,6 +25,17 @@
 |---|---|---|
 | ![Room on phone](docs/screenshots/phone_inv_room_done.png) | ![Witness confesses](docs/screenshots/phone_inv_witness_confess.png) | ![Board on phone](docs/screenshots/phone_inv_board_almanac.png) |
 
+**Room update** — the thief sleeps somewhere different in every city (a hotel, a night train, a boat, a hostel or a rented flat), each drawn in full with names for every object, and each with its own way to read the hidden message: rub the notepad, put a torn note back together, sweep invisible ink with a UV torch or unlock a phone from its smudges:
+
+| | |
+|---|---|
+| ![Hotel room with names](docs/screenshots/room_hotel_names.png) | ![Torn note on the night train](docs/screenshots/room_train_pieces.png) |
+| ![UV torch in the boat cabin](docs/screenshots/room_boat_uv.png) | ![Phone pattern in the hostel](docs/screenshots/room_hostel_phone.png) |
+
+| | | |
+|---|---|---|
+| ![Flat on phone](docs/screenshots/phone_room_apartment_names.png) | ![Torn note on phone](docs/screenshots/phone_room_train_pieces.png) | ![Phone unlocked](docs/screenshots/phone_room_hostel_read.png) |
+
 **Finishing update** — a magnifier on the camera photos, the fugitive deducing their own safe house from the gang's package and the departures board, a daily case, an endless run and a collection of postcards and caught thieves:
 
 | | |
@@ -51,7 +62,7 @@
 |---|---|---|---|---|
 | ![City on phone](docs/screenshots/phone_05_city.png) | ![The thief reacts](docs/screenshots/phone_depth_reaction.png) | ![Raid on phone](docs/screenshots/phone_depth_raid_map.png) | ![Travel on phone](docs/screenshots/phone_14_globe_highlight.png) | ![Chase on phone](docs/screenshots/phone_21_chase.png) |
 
-*Rendered automatically by `game/tests/screenshot_tour.gd`, `game/tests/depth_tour.gd`, `game/tests/investigation_tour.gd` and `game/tests/finish_tour.gd` (xvfb + OpenGL).*
+*Rendered automatically by `game/tests/screenshot_tour.gd`, `game/tests/depth_tour.gd`, `game/tests/investigation_tour.gd`, `game/tests/finish_tour.gd` and `game/tests/room_tour.gd` (xvfb + OpenGL).*
 
 ## Why this project
 A portfolio project documented end to end: design, technical decisions, development log, testing and store release. Every significant decision is recorded in [`docs/decisions/`](docs/decisions/) and every work session in [`docs/devlog/`](docs/devlog/).
@@ -61,7 +72,7 @@ A portfolio project documented end to end: design, technical decisions, developm
 - **Daily case** (the same for everyone, harder as the week goes on, with a streak of days), an **endless run** of generated cases, and a **collection** of postcards of every city reached and every thief caught
 - 15 hand-crafted cases across 5 gangs, routes of 4–11 cities, saved progress and detective ranks
 - Stylized low-poly 3D globe + arcade/retro UI
-- **Search the suspect's room:** ten places, five looks. Rub the notepad with the pencil to read what the thief wrote; find physical evidence about the destination — banknotes, a newspaper in its own script, a travel guide, a car-rental contract, a shop receipt, a torn boarding pass — and, from case 4, local things that are traps
+- **Search where the suspect slept** — a different place in each city (hotel room, night-train compartment, boat cabin, hostel dorm or rented flat), drawn in full, with each object named on hover, tap or the *Names* button: ten places, five looks. The hidden message is read by hand: rub a notepad, reassemble a torn note, sweep invisible ink with a UV torch or trace a phone's unlock pattern from its smudges. Rub the notepad with the pencil to read what the thief wrote; find physical evidence about the destination — banknotes, a newspaper in its own script, a travel guide, a car-rental contract, a shop receipt, a torn boarding pass — and, from case 4, local things that are traps
 - **Question the witness:** three questions, you may ask two. Some witnesses were paid to lie: present the piece of evidence that contradicts them (**Objection!**) and they confess
 - **Departures board + almanac:** the destination is deduced, not guessed. Each piece of evidence alone fits several flights; all of it together fits only one. Cross out flights and compare with each country's card (flag, language and script, currency symbol, continent, driving side, season)
 - **Four places per city** on a drawn **city map** (streets, coast or river, landmark): the room, CCTV street photos, the witness and the money trail
@@ -97,7 +108,7 @@ This is an original work. It belongs to the *geography/detective* genre, but its
 ---
 
 ## 🇪🇸 Resumen en español
-Juego original de detectives y geografía, con gráficos 3D estilo arcade, hecho en **Godot 4** para PC, Android, iOS y web. Tiene **dos modos**: como detective perseguís a redes criminales por el mundo; como **fugitivo** sos el ladrón y escapás de una inspectora controlada por el juego. En modo detective revisás escuchas, rastros de dinero y cámaras de seguridad, deducís a dónde fue el ladrón, tachás sospechosos en un pizarrón de corcho y terminás con una persecución arcade. La v1 tiene 15 casos (niveles), español e inglés, anuncios y una compra única para quitarlos. Con la *actualización de investigación* revisás la habitación del sospechoso (calcás la libreta, encontrás billetes, diarios en su idioma, boletos rotos), interrogás a testigos y los agarrás mintiendo con una prueba (¡Objeción!), y deducís el vuelo en un tablero de salidas con un almanaque: ninguna prueba sola alcanza, todas juntas sí. Con la *actualización de profundidad* cada ciudad es un mapa donde elegís qué investigar antes de que se enfríe el rastro, hay eventos sorpresa, el ladrón reacciona cuando te acercás, cada banda tiene su truco, llevás equipo (8 gadgets), hay casos de recuperar el botín, rescatar rehenes y bandas que se separan, pistas combinadas y una historia que atraviesa los 15 casos. Con la *actualización final* las cámaras se exploran con una lupa, el fugitivo deduce su escondite con el paquete de la banda y el tablero de salidas, y vuelven el **caso del día** (igual para todos, con racha), el **modo sin fin** y la **colección** de postales y ladrones atrapados. Hay versión descargable para Windows. Todo el desarrollo queda documentado (decisiones, diario y plan) como proyecto de portfolio.
+Juego original de detectives y geografía, con gráficos 3D estilo arcade, hecho en **Godot 4** para PC, Android, iOS y web. Tiene **dos modos**: como detective perseguís a redes criminales por el mundo; como **fugitivo** sos el ladrón y escapás de una inspectora controlada por el juego. En modo detective revisás escuchas, rastros de dinero y cámaras de seguridad, deducís a dónde fue el ladrón, tachás sospechosos en un pizarrón de corcho y terminás con una persecución arcade. La v1 tiene 15 casos (niveles), español e inglés, anuncios y una compra única para quitarlos. Con la *actualización de investigación* revisás la habitación del sospechoso (calcás la libreta, encontrás billetes, diarios en su idioma, boletos rotos), interrogás a testigos y los agarrás mintiendo con una prueba (¡Objeción!), y deducís el vuelo en un tablero de salidas con un almanaque: ninguna prueba sola alcanza, todas juntas sí. Con la *actualización de profundidad* cada ciudad es un mapa donde elegís qué investigar antes de que se enfríe el rastro, hay eventos sorpresa, el ladrón reacciona cuando te acercás, cada banda tiene su truco, llevás equipo (8 gadgets), hay casos de recuperar el botín, rescatar rehenes y bandas que se separan, pistas combinadas y una historia que atraviesa los 15 casos. Con la *actualización final* las cámaras se exploran con una lupa, el fugitivo deduce su escondite con el paquete de la banda y el tablero de salidas, y vuelven el **caso del día** (igual para todos, con racha), el **modo sin fin** y la **colección** de postales y ladrones atrapados. Hay versión descargable para Windows. Con la *actualización de lugares* el ladrón duerme en un sitio distinto en cada ciudad (hotel, tren nocturno, barco, hostel o departamento), todos dibujados de nuevo con el nombre de cada cosa, y la pista escondida se lee de cuatro formas: frotando una libreta, armando una nota rota, con una linterna UV o desbloqueando un celular por las marcas de grasa. Todo el desarrollo queda documentado (decisiones, diario y plan) como proyecto de portfolio.
 
 ## Play the latest build
 ▶️ **https://ftagliaferro.github.io/Geo-Detective/** — built and deployed automatically by GitHub Actions on every push to `main`. Works on desktop and phone browsers: on PC every screen fits the window with no scrolling ([ADR-0016](docs/decisions/0016-pc-one-screen.md)); on phones the UI switches to a single-column touch layout (portrait or landscape) — see [ADR-0013](docs/decisions/0013-phone-layout.md). New players get a step-by-step guide in their first case and first escape ([ADR-0014](docs/decisions/0014-guided-tutorial.md)). If the browser has WebGL 2 turned off, the page explains how to turn it back on.
@@ -124,6 +135,9 @@ godot --headless --path game --script res://tests/ui_flows.gd -- --landscape  # 
 
 # Guided tutorial: a newcomer who only follows the guide must win (any layout)
 godot --headless --path game --script res://tests/tutorial_flow.gd [-- --phone|--landscape]
+
+# Rooms: each place where the thief slept, played with real taps and drags
+godot --headless --path game --script res://tests/room_gestures.gd [-- --phone]
 
 # City maps: no pin, label or landmark covers another, for every city and screen size
 godot --headless --path game --script res://tests/city_map_check.gd

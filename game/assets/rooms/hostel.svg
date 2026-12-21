@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dcefe9"/>
+      <stop offset="1" stop-color="#c7e2da"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9b2a5"/>
+      <stop offset="1" stop-color="#d0c9bc"/>
+    </linearGradient>
+    <linearGradient id="locker" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5f86a8"/>
+      <stop offset="1" stop-color="#4a7092"/>
+    </linearGradient>
+    <linearGradient id="cork" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d6a66a"/>
+      <stop offset="1" stop-color="#c08e52"/>
+    </linearGradient>
+      <clipPath id="bag"><path d="M664 490q-28 40 -16 80q8 14 56 14q48 0 56-14q12-40-16-80z"/></clipPath>
+  </defs>
+  <g stroke="#3b2f2a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="0" y="0" width="800" height="440" fill="url(#wall)" stroke="none"/>
+    <rect x="0" y="440" width="800" height="160" fill="url(#floor)" stroke="none"/>
+    <g stroke="#a59e91" stroke-width="2" opacity="0.8"><path d="M0 490H800M0 545H800M160 440v50M420 440v50M680 440v50M60 490v55M300 490v55M560 490v55M200 545v55M460 545v55M720 545v55"/></g>
+    <path d="M0 440H800" stroke="#8a8378" stroke-width="5"/>
+    <!-- string lights -->
+    <path d="M0 26q100 30 200 0t200 0t200 0t200 0" fill="none" stroke="#3b2f2a" stroke-width="2"/>
+    <g stroke-width="1.5">
+      <circle cx="50" cy="40" r="6" fill="#ffd36b"/><circle cx="150" cy="40" r="6" fill="#f28c6b"/><circle cx="250" cy="40" r="6" fill="#8fd0a8"/>
+      <circle cx="350" cy="40" r="6" fill="#ffd36b"/><circle cx="450" cy="40" r="6" fill="#f28c6b"/><circle cx="550" cy="40" r="6" fill="#8fd0a8"/>
+      <circle cx="650" cy="40" r="6" fill="#ffd36b"/><circle cx="750" cy="40" r="6" fill="#f28c6b"/>
+    </g>
+
+    <!-- BUNK BED -->
+    <path d="M24 70V452M300 70V452" stroke="#2f343a" stroke-width="10"/>
+    <!-- top bunk -->
+    <rect x="24" y="214" width="276" height="18" fill="#2f343a"/>
+    <path d="M30 214q0-36 22-40h222q22 4 22 40z" fill="#f2994a"/>
+    <path d="M30 196q80-10 160 6" fill="none" stroke="#d47b2f" stroke-width="2.5"/>
+    <path d="M46 180q-2-24 16-26h60q18 2 16 26z" fill="#ffffff"/>
+    <path d="M30 150h270" stroke="#2f343a" stroke-width="6"/>
+    <!-- ladder -->
+    <path d="M300 150h30V452" fill="none" stroke="#2f343a" stroke-width="6"/>
+    <path d="M300 220h30M300 290h30M300 360h30M300 430h30" stroke="#2f343a" stroke-width="5"/>
+    <!-- bottom bunk -->
+    <rect x="24" y="420" width="276" height="20" fill="#2f343a"/>
+    <path d="M30 420q0-40 22-44h222q22 4 22 44z" fill="#5c8fd6"/>
+    <path d="M30 400q80-12 170 4" fill="none" stroke="#3f6fb0" stroke-width="2.5"/>
+    <path d="M44 380q-4-30 18-32h64q20 2 16 32q-2 10-12 10h-74q-10 0-12-10z" fill="#ffffff"/>
+    <path d="M58 366q34 6 70 0" fill="none" stroke="#d7dde6" stroke-width="2.5"/>
+    <!-- privacy curtain -->
+    <path d="M24 246h276" stroke="#8f99a3" stroke-width="4"/>
+    <path d="M220 248q8 70 -4 170h80q10-100 0-170z" fill="#7e8a96"/>
+    <path d="M238 252q6 80 -2 166M262 252q4 80 0 166" fill="none" stroke="#66717c" stroke-width="2.5"/>
+
+    <!-- SHELF with a phone on charge -->
+    <rect x="344" y="300" width="120" height="12" rx="2" fill="#8d5c37"/>
+    <path d="M356 312l12 18M452 312l-12 18" stroke-width="4"/>
+    <rect x="364" y="250" width="30" height="50" rx="6" fill="#30363d"/>
+    <rect x="368" y="256" width="22" height="36" rx="3" fill="#7fb0d8" stroke-width="1.5"/>
+    <rect x="406" y="270" width="36" height="30" rx="5" fill="#9aa4ae"/>
+    <path d="M379 300q0 30 30 34t40 30" fill="none" stroke="#2f343a" stroke-width="2.5"/>
+    <rect x="440" y="358" width="18" height="16" rx="3" fill="#ffffff" stroke-width="2.5"/>
+
+    <!-- NOTICE BOARD -->
+    <rect x="470" y="78" width="136" height="146" rx="6" fill="url(#cork)" stroke-width="5" stroke="#7a4d2d"/>
+    <rect x="484" y="94" width="48" height="56" fill="#fff6c7" stroke-width="2" transform="rotate(-6 508 122)"/>
+    <rect x="542" y="92" width="50" height="40" fill="#bfe0f5" stroke-width="2" transform="rotate(5 567 112)"/>
+    <rect x="490" y="160" width="56" height="44" fill="#ffd9cf" stroke-width="2" transform="rotate(4 518 182)"/>
+    <rect x="556" y="144" width="38" height="58" fill="#ffffff" stroke-width="2" transform="rotate(-4 575 173)"/>
+    <g stroke-width="1.5"><circle cx="506" cy="98" r="4" fill="#d84a3a"/><circle cx="566" cy="94" r="4" fill="#2f86b8"/><circle cx="516" cy="162" r="4" fill="#4f9a5a"/><circle cx="574" cy="146" r="4" fill="#d84a3a"/></g>
+    <path d="M494 112h26M494 122h20M548 106h34M498 176h36M498 186h24M562 160h24M562 170h20" stroke="#8a8378" stroke-width="2"/>
+
+    <!-- TOWEL on a rail -->
+    <path d="M474 270h110" stroke="#9aa4ae" stroke-width="6"/>
+    <circle cx="474" cy="270" r="6" fill="#9aa4ae" stroke-width="2"/><circle cx="584" cy="270" r="6" fill="#9aa4ae" stroke-width="2"/>
+    <path d="M490 270h78v110h-78z" fill="#ffffff"/>
+    <path d="M490 300h78M490 312h78M490 350h78" stroke="#4fb3a5" stroke-width="5"/>
+    <path d="M490 380q39 8 78 0" fill="none" stroke-width="2.5"/>
+
+    <!-- LOCKERS -->
+    <ellipse cx="700" cy="462" rx="96" ry="8" fill="#000" opacity="0.15" stroke="none"/>
+    <rect x="610" y="78" width="180" height="380" rx="4" fill="url(#locker)"/>
+    <path d="M670 78V458M730 78V458" stroke-width="3"/>
+    <g stroke="#3e5f7e" stroke-width="3"><path d="M624 100h32M624 110h32M624 120h32M684 100h32M684 110h32M684 120h32M744 100h32M744 110h32M744 120h32"/></g>
+    <rect x="652" y="250" width="8" height="34" rx="3" fill="#c9ced4" stroke-width="2"/>
+    <rect x="712" y="250" width="8" height="34" rx="3" fill="#c9ced4" stroke-width="2"/>
+    <rect x="772" y="250" width="8" height="34" rx="3" fill="#c9ced4" stroke-width="2"/>
+    <path d="M708 290q0-14 12-14q12 0 12 14" fill="none" stroke="#9aa4ae" stroke-width="4"/>
+    <rect x="704" y="290" width="32" height="26" rx="4" fill="#e8c37a" stroke-width="2.5"/>
+    <circle cx="720" cy="302" r="3" fill="#3b2f2a" stroke="none"/>
+    <g stroke="#ffffff" stroke-width="2"><path d="M630 400h24M690 400h24M750 400h24"/></g>
+    <g fill="#ffffff" stroke="none"><rect x="632" y="394" width="20" height="12" rx="2"/><rect x="692" y="394" width="20" height="12" rx="2"/><rect x="752" y="394" width="20" height="12" rx="2"/></g>
+
+    <!-- BACKPACK -->
+    <ellipse cx="392" cy="584" rx="66" ry="7" fill="#000" opacity="0.2" stroke="none"/>
+    <path d="M346 470q0-28 46-30q46 2 46 30v100q0 12-12 12h-68q-12 0-12-12z" fill="#4f9a5a"/>
+    <path d="M360 446q32-26 64 0" fill="none" stroke-width="5"/>
+    <path d="M346 500q46-14 92 0" fill="none" stroke="#3a7a45" stroke-width="3"/>
+    <rect x="362" y="518" width="60" height="44" rx="8" fill="#3a7a45"/>
+    <path d="M370 530h44" stroke="#e8c37a" stroke-width="3"/>
+    <path d="M336 488q-10 40 6 70" fill="none" stroke="#2f343a" stroke-width="4"/>
+
+    <!-- BIN -->
+    <ellipse cx="510" cy="584" rx="32" ry="6" fill="#000" opacity="0.18" stroke="none"/>
+    <path d="M482 510h56l-8 72h-40z" fill="#4fb3a5"/>
+    <path d="M478 504h64v10h-64z" fill="#3e9a8d"/>
+
+    <!-- LAUNDRY BAG -->
+    <ellipse cx="704" cy="586" rx="66" ry="7" fill="#000" opacity="0.2" stroke="none"/>
+    <path d="M664 490q-28 40 -16 80q8 14 56 14q48 0 56-14q12-40-16-80z" fill="#eef1f4"/>
+    <g clip-path="url(#bag)" stroke="#aab4be" stroke-width="1.5"><path d="M630 480l130 130M650 480l130 130M670 480l130 130M610 480l130 130M590 480l130 130M570 480l130 130M550 480l130 130M780 480l-130 130M760 480l-130 130M740 480l-130 130M720 480l-130 130M800 480l-130 130M820 480l-130 130M840 480l-130 130"/></g>
+    <path d="M664 490q-28 40 -16 80q8 14 56 14q48 0 56-14q12-40-16-80z" fill="none"/>
+    <path d="M664 490q40-14 80 0" fill="none" stroke-width="3"/>
+    <path d="M684 486q-6-18 10-22" fill="none" stroke="#d86f5c" stroke-width="6"/>
+    <path d="M720 486q8-16 -4-24" fill="none" stroke="#5c8fd6" stroke-width="6"/>
+    <path d="M704 474v-16" stroke-width="3"/>
+  </g>
+</svg>

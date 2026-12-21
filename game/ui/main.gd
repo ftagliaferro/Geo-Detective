@@ -57,6 +57,7 @@ var state
 var esc
 var progress
 var current_case := "case_01"
+var room_names = null    # the room's "Names" button (ADR-0021); null = default for the case
 var endless_run := {}    # {"seed", "level", "solved"} while an endless run is on (ADR-0020)
 var current_escape := "escape_01"
 var notebook: Array = []
@@ -1551,7 +1552,7 @@ func _city_map(parent: Control) -> Control:
 	card.add_child(map)
 	var places: Array = []
 	for spot in CaseState.SPOTS:
-		places.append({"id": spot, "icon": "room" if spot == "wiretap" else spot, "label": loc.s("place_" + spot), "done": state.visited.has(spot), "disabled": state.is_burned(spot)})
+		places.append({"id": spot, "icon": "room" if spot == "wiretap" else spot, "label": _place_name(spot), "done": state.visited.has(spot), "disabled": state.is_burned(spot)})
 	map.setup_sources(state.current, str(c.get("water", "none")), loc.t(c.get("landmark", {"es": "", "en": ""})), places, loc.s("place_airport"))
 	map.set_selected(map_selected)
 	map.place_pressed.connect(_on_map_place)
@@ -1702,7 +1703,7 @@ func _place_row(parent: Control, spot: String) -> Control:
 	head.add_child(_icon_badge("room" if spot == "wiretap" else spot, accent, 38 if compact else 32))
 	var hv := _vbox(head, 0)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title(hv, loc.s("place_" + spot), 17 if compact else 16)
+	_title(hv, _place_name(spot), 17 if compact else 16)
 	_label(hv, "%s · %s" % [loc.s("spot_" + spot), loc.s("q_who" if who else "q_where")], 12, accent, "ui_bold")
 	if not done and not burned and state.on_trail():
 		var cl := _clarity(spot)
@@ -1722,7 +1723,7 @@ func _place_row(parent: Control, spot: String) -> Control:
 		return p
 	if not done:
 		if not compact:
-			p.tooltip_text = loc.s("desc_" + spot)   # PC: the long description on hover
+			p.tooltip_text = _place_desc(spot)   # PC: the long description on hover
 		var cost: int = state.action_cost(spot)
 		var txt: String = loc.s("investigate_free") if state.free_next else (loc.s("investigate_cold", {"h": cost}) if state.is_cold() else loc.s("investigate", {"h": cost}))
 		var b := _button(v, txt, _investigate.bind(spot))
@@ -1830,7 +1831,7 @@ func _gear_bar(parent: Control, where: String) -> void:
 func _use_gadget(id: String) -> void:
 	var r: Dictionary = state.use_gadget(id)
 	if id == "detector":
-		city_note = loc.s("detector_found", {"spot": loc.s("place_" + str(r.get("fake", "")))}) if str(r.get("fake", "")) != "" else loc.s("detector_none")
+		city_note = loc.s("detector_found", {"spot": _place_name(str(r.get("fake", "")))}) if str(r.get("fake", "")) != "" else loc.s("detector_none")
 	Sfx.play("lock", -6.0)
 	_refresh()
 
@@ -3352,6 +3353,19 @@ func _special_results(v: VBoxContainer, bh: BoxContainer, won: bool) -> void:
 		_button(bh, loc.s("collection_btn"), show_collection, "primary")
 
 
+## The room changes from city to city (ADR-0021): its name on the map follows it.
+func _place_name(spot: String) -> String:
+	if spot == "wiretap" and state != null:
+		return loc.s("place_wiretap_" + state.room_scene())
+	return loc.s("place_" + spot)
+
+
+func _place_desc(spot: String) -> String:
+	if spot == "wiretap" and state != null:
+		return loc.s("desc_wiretap_" + state.room_scene())
+	return loc.s("desc_" + spot)
+
+
 ## Collection (ADR-0020): a postcard for every city reached, a card for every thief caught.
 func _collect(won: bool) -> void:
 	for i in range(state.stop + 1):
@@ -4017,7 +4031,7 @@ func _tut_city() -> Dictionary:
 	if where_done == "":
 		var best := "wiretap"
 		var args := _city_args(st.current)
-		args["place"] = loc.s("place_" + best)
+		args["place"] = _place_name(best)
 		if st.stop == 0:
 			return {"id": "investigate", "key": "tut_investigate", "target": "Investigate_" + best, "args": args}
 		return {"id": "investigate_%d" % st.stop, "key": "tut_investigate_again", "target": "Investigate_" + best, "args": args}

@@ -151,8 +151,14 @@ func test_legs_follow_the_rules() -> void:
 				var pads: Array = room.values().filter(func(c): return c["type"] == "notepad")
 				check(pads.size() == 1, "one notepad | " + tag)
 				var in_room: Array = []
+				var scene: String = ev.get("scene", "")
+				check(scene in Evidence.SCENES, "room scene valid | " + tag)
+				check(scene != "boat" or str(data.cities[here].get("water", "none")) != "none", "boats only by the water | " + tag)
+				stats["scene_" + scene] = stats.get("scene_" + scene, 0) + 1
 				for spot in room:
-					check(spot in Evidence.ROOM_SPOTS, "room spot valid | " + tag)
+					check(spot in Evidence.SCENE_SPOTS.get(scene, []), "room spot valid | " + tag)
+					if room[spot]["type"] == "notepad":
+						check(spot in Evidence.SECRET_SPOTS[scene], "message in a secret place | " + tag)
 					if room[spot]["type"] == "item":
 						in_room.append(room[spot]["id"])
 				var pay: String = ev["witness"]["pay"]
@@ -223,13 +229,14 @@ func test_search_and_questions_limits() -> void:
 	var s = CaseState.new(data, "case_05", 12345)
 	check(s.search("bed").is_empty(), "no searching before entering the room")
 	s.visit("wiretap")
-	var spots: Array = Evidence.ROOM_SPOTS.duplicate()
+	var spots: Array = (Evidence.SCENE_SPOTS[s.room_scene()] as Array).duplicate()
+	check(s.search("not_a_place").is_empty(), "unknown places can't be searched")
 	var got := 0
 	for spot in spots:
 		if not s.search(spot).is_empty():
 			got += 1
 	check(got == Evidence.LOOKS, "looks are limited (%d)" % got)
-	check(s.search("bed").is_empty(), "a place is searched once")
+	check(s.search(spots[0]).is_empty(), "a place is searched once")
 	check(s.ask("where").is_empty(), "no questions before sitting with the witness")
 	s.visit("contact")
 	check(not s.ask("where").is_empty(), "ask where")
@@ -347,3 +354,33 @@ func test_board_off_trail_and_cancellations() -> void:
 	var cancelled: Array = bb.filter(func(f): return f["cancelled"])
 	check(cancelled.size() == 2, "two flights cancelled (%d)" % cancelled.size())
 	check(not cancelled.any(func(f): return f["city"] == g.route()[1]), "the destination is never cancelled")
+
+
+## ADR-0021: where the thief slept changes from city to city.
+func test_room_scenes_vary() -> void:
+	for cid in _case_ids():
+		for sd in range(1, 6):
+			var s = CaseState.new(data, cid, sd * 7919)
+			var r: Array = s.case_def["route"]
+			var seen: Array = []
+			for i in range(r.size() - 1):
+				var p: Dictionary = s.plan[i]
+				if not p.has("ev"):
+					continue
+				var sc: String = p["ev"]["scene"]
+				if seen.size() >= 1:
+					check(sc != seen[-1], "two cities in a row never share a place | %s/%d %d" % [cid, sd, i])
+				if seen.size() >= 2:
+					check(sc != seen[-2], "nor with the city before | %s/%d %d" % [cid, sd, i])
+				seen.append(sc)
+			var kinds := {}
+			for sc in seen:
+				kinds[sc] = true
+			check(kinds.size() >= mini(3, seen.size()), "a case visits at least three kinds of places | %s/%d %s" % [cid, sd, seen])
+			if s.case_number() == 1:
+				check(seen[0] == "hotel", "the first city of the first case is the hotel")
+	# Off the trail the place is fixed per city and valid.
+	for c in data.cities:
+		var sc := Evidence.scene_off(data, c)
+		check(sc in Evidence.SCENES, "off-trail scene valid | " + c)
+		check(sc == Evidence.scene_off(data, c), "off-trail scene stable | " + c)

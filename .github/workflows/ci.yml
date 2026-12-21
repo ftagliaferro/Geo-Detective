@@ -95,6 +95,14 @@ jobs:
             if grep -E "SCRIPT ERROR|Parse Error|FAIL:" tut.log; then exit 1; fi
           done
 
+      - name: Room gestures (each place where the thief slept, real taps and drags; desktop and phone)
+        run: |
+          for m in "" "-- --phone"; do
+            timeout 600 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --script res://tests/room_gestures.gd $m 2>&1 | tee rooms.log
+            grep -q "Room gestures: .* 0 failed" rooms.log
+            if grep -E "SCRIPT ERROR|Parse Error|FAIL:" rooms.log; then exit 1; fi
+          done
+
       - name: UI flow test on phones (360x740 portrait, 844x390 landscape; fit + touch)
         run: |
           for m in phone landscape; do

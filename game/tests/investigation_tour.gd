@@ -5,6 +5,7 @@
 extends SceneTree
 
 const CaseState = preload("res://core/case_state.gd")
+const Evidence = preload("res://core/evidence.gd")
 
 var main
 var host: SubViewport
@@ -154,7 +155,7 @@ func _run() -> void:
 	await _shot("room_fresh")
 	var plan: Dictionary = st.room()
 	var empties: Array = []
-	for sp in ["bed", "safe", "wardrobe", "bathroom", "coat", "bin", "suitcase", "pillow"]:
+	for sp in Evidence.SCENE_SPOTS[st.room_scene()]:
 		if not plan.has(sp):
 			empties.append(sp)
 	room.search(empties[0])

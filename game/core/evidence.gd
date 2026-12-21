@@ -1,12 +1,26 @@
 ## Evidence planner (ADR-0019): the departures board, the physical evidence about the
-## destination, the thief's hotel room and the café witness for one trail leg.
+## destination, the place where the thief slept and the café witness for one trail leg.
 ## Pure and deterministic: everything random comes from the rng passed in.
 extends RefCounted
 
 const Geo = preload("res://core/geo.gd")
 
-const ROOM_SPOTS := ["bed", "pillow", "nightstand", "desk", "bin", "suitcase", "wardrobe", "coat", "bathroom", "safe"]
-const NOTEPAD_SPOTS := ["desk", "nightstand"]
+## Where the thief slept (ADR-0021): it changes from city to city, and so do the places
+## to search and the way the hidden message must be read.
+const SCENES := ["hotel", "train", "boat", "hostel", "apartment"]
+const SCENE_SPOTS := {
+	"hotel": ["bed", "pillow", "nightstand", "desk", "bin", "suitcase", "wardrobe", "coat", "bathroom", "safe"],
+	"train": ["bunk_top", "bunk_bottom", "pillow", "rack", "table", "coat", "sink", "door", "bin", "bag"],
+	"boat": ["berth", "pillow", "shelf", "cupboard", "galley", "chart", "lifejacket", "hatch", "seabag", "cooler"],
+	"hostel": ["bunk_top", "bunk_bottom", "pillow", "shelf", "board", "towel", "locker", "backpack", "bin", "laundry"],
+	"apartment": ["bookshelf", "picture", "sofa", "coffee_table", "rug", "plant", "fridge", "counter", "cabinet", "bin"],
+}
+## Places that can hold the hidden message, and how it is read.
+const SECRET_SPOTS := {
+	"hotel": ["desk", "nightstand"], "train": ["table", "bin"], "boat": ["chart", "shelf"],
+	"hostel": ["shelf", "locker", "pillow"], "apartment": ["fridge", "coffee_table"],
+}
+const READ := {"hotel": "rub", "train": "pieces", "boat": "uv", "hostel": "phone", "apartment": "rub"}
 const LOOKS := 5
 const QUESTIONS := 2
 const QUESTION_IDS := ["where", "pay", "look"]
@@ -20,6 +34,24 @@ const GATES := ["A", "B", "C", "D", "E"]
 ## 1 = cases 1–3 (each clue can settle it), 2 = cases 4–9, 3 = cases 10–15.
 static func level(case_n: int) -> int:
 	return 1 if case_n <= 3 else (2 if case_n <= 9 else 3)
+
+
+## The place of a trail city: the first city of the first case is always the hotel (the
+## tutorial); boats need water; never the same as either of the two previous cities.
+static func scene_for(data, case_n: int, stop_i: int, city: String, prev: Array) -> String:
+	if case_n == 1 and stop_i == 0:
+		return "hotel"
+	var water: bool = str(data.cities[city].get("water", "none")) != "none"
+	var recent: Array = prev.slice(maxi(0, prev.size() - 2))
+	var cands: Array = SCENES.filter(func(sc): return not sc in recent and (sc != "boat" or water))
+	return cands[absi(hash("%d/%d/%s" % [case_n, stop_i, city])) % cands.size()]
+
+
+## Off the trail and in the final city: a fixed place for the city.
+static func scene_off(data, city: String) -> String:
+	var water: bool = str(data.cities[city].get("water", "none")) != "none"
+	var cands: Array = SCENES.filter(func(sc): return sc != "boat" or water)
+	return cands[absi(hash("off/" + city)) % cands.size()]
 
 
 static func board_size(case_n: int, sea: bool) -> int:
@@ -75,7 +107,7 @@ static func fits_list(data, item: Dictionary, flights: Array) -> Array:
 ## board. `prefer`: country code -> city to use for it (decoy cities named by forged clues
 ## or body doubles, so the board matches what those lies point to).
 static func plan_leg(data, rng: RandomNumberGenerator, case_n: int, here: String, targets: Array,
-		suggest: Array, sea: bool, prefer: Dictionary = {}) -> Dictionary:
+		suggest: Array, sea: bool, prefer: Dictionary = {}, scene := "hotel") -> Dictionary:
 	var lv := level(case_n)
 	var n := board_size(case_n, sea)
 	var here_code: String = str(data.cities[here].get("country_code", ""))
@@ -114,7 +146,7 @@ static func plan_leg(data, rng: RandomNumberGenerator, case_n: int, here: String
 			items = _plan_items(data, rng, lv, targets[0], flights)
 		if lv < 2 or targets.size() != 1 or _all_ambiguous(data, items, flights):
 			break
-	var leg := {"board": flights, "items": items, "local": [], "room": {}, "witness": {}}
+	var leg := {"board": flights, "items": items, "local": [], "room": {}, "witness": {}, "scene": scene}
 	leg["local"] = _plan_local(data, rng, lv, here_code, flights, leg["items"])
 	_plan_room_and_witness(rng, lv, leg)
 	flights.sort_custom(func(a, b): return str(a["time"]) < str(b["time"]))
@@ -332,10 +364,12 @@ static func _plan_room_and_witness(rng: RandomNumberGenerator, lv: int, leg: Dic
 	if pay == "" and local_bill != "":
 		pay = local_bill
 	leg["witness"] = {"pay": pay}
-	var spots: Array = ROOM_SPOTS.duplicate()
+	var scene: String = leg.get("scene", "hotel")
+	var spots: Array = (SCENE_SPOTS[scene] as Array).duplicate()
 	_shuffle(spots, rng)
 	var room := {}
-	var pad: String = NOTEPAD_SPOTS[rng.randi_range(0, NOTEPAD_SPOTS.size() - 1)]
+	var secret: Array = SECRET_SPOTS[scene]
+	var pad: String = secret[rng.randi_range(0, secret.size() - 1)]
 	room[pad] = {"type": "notepad"}
 	spots.erase(pad)
 	for it in items + local:

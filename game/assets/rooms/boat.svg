@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9c6b43"/>
+      <stop offset="0.18" stop-color="#c8996a"/>
+      <stop offset="0.82" stop-color="#c8996a"/>
+      <stop offset="1" stop-color="#9c6b43"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fd6f2"/>
+      <stop offset="0.55" stop-color="#cfeaf7"/>
+      <stop offset="0.56" stop-color="#2f86b8"/>
+      <stop offset="1" stop-color="#1d5f8a"/>
+    </linearGradient>
+    <linearGradient id="teak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a6a3f"/>
+      <stop offset="1" stop-color="#b27c4a"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1d58a"/>
+      <stop offset="1" stop-color="#b98d3a"/>
+    </linearGradient>
+    <linearGradient id="cushion" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f6fa8"/>
+      <stop offset="1" stop-color="#2d5384"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6d0" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fff6d0" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#3b2f2a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="0" y="0" width="800" height="450" fill="url(#wall)" stroke="none"/>
+    <g stroke="#a57549" stroke-width="2" opacity="0.7"><path d="M0 60H800M0 120H800M0 180H800M0 240H800M0 300H800M0 360H800M0 420H800"/></g>
+    <path d="M0 0H800V22H0z" fill="#7a4d2d"/>
+    <path d="M200 22v30M400 22v30M600 22v30" stroke="#7a4d2d" stroke-width="10"/>
+    <!-- curved hull sides -->
+    <path d="M0 22q40 200 0 428z" fill="#7a4d2d" opacity="0.5" stroke="none"/>
+    <path d="M800 22q-40 200 0 428z" fill="#7a4d2d" opacity="0.5" stroke="none"/>
+    <!-- floor: teak and holly -->
+    <rect x="0" y="450" width="800" height="150" fill="url(#teak)" stroke="none"/>
+    <g stroke="#eadbc0" stroke-width="3" opacity="0.8"><path d="M0 478H800M0 510H800M0 545H800M0 582H800"/></g>
+    <path d="M0 450H800" stroke="#6b4428" stroke-width="5"/>
+
+    <!-- portholes -->
+    <circle cx="110" cy="92" r="42" fill="url(#brass)"/>
+    <circle cx="110" cy="92" r="31" fill="url(#sea)" stroke-width="2.5"/>
+    <path d="M86 100q8-6 16 0q8 6 16 0" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+    <circle cx="110" cy="52" r="4" fill="#b98d3a" stroke-width="1.5"/><circle cx="110" cy="132" r="4" fill="#b98d3a" stroke-width="1.5"/>
+    <circle cx="560" cy="88" r="38" fill="url(#brass)"/>
+    <circle cx="560" cy="88" r="28" fill="url(#sea)" stroke-width="2.5"/>
+    <path d="M544 74l10 12h-14z" fill="#ffffff" stroke-width="1.5"/>
+    <path d="M538 98q8-6 16 0q8 6 16 0" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+
+    <!-- SHELF with books, a logbook and binoculars -->
+    <rect x="18" y="210" width="210" height="12" rx="2" fill="#6b4428"/>
+    <path d="M18 182h210" stroke="#6b4428" stroke-width="4"/>
+    <rect x="30" y="160" width="16" height="50" fill="#b8463a"/>
+    <rect x="48" y="166" width="14" height="44" fill="#2f5d7a"/>
+    <rect x="64" y="156" width="18" height="54" fill="#4f7a5a"/>
+    <rect x="84" y="172" width="44" height="38" rx="2" fill="#1f3550"/>
+    <path d="M92 182h28M92 192h20" stroke="#e8c37a" stroke-width="2.5"/>
+    <circle cx="160" cy="196" r="12" fill="#30363d"/>
+    <circle cx="192" cy="196" r="12" fill="#30363d"/>
+    <rect x="164" y="186" width="24" height="12" fill="#4a525b"/>
+    <circle cx="160" cy="196" r="5" fill="#8fc4e6" stroke-width="1.5"/>
+    <circle cx="192" cy="196" r="5" fill="#8fc4e6" stroke-width="1.5"/>
+
+    <!-- OVERHEAD LOCKER (louvred) -->
+    <rect x="262" y="40" width="230" height="124" rx="6" fill="#8d5c37"/>
+    <rect x="274" y="52" width="98" height="100" rx="4" fill="#a7714a" stroke-width="2.5"/>
+    <rect x="382" y="52" width="98" height="100" rx="4" fill="#a7714a" stroke-width="2.5"/>
+    <g stroke="#6b4428" stroke-width="2.5"><path d="M284 66h78M284 80h78M284 94h78M284 108h78M284 122h78M284 136h78M392 66h78M392 80h78M392 94h78M392 108h78M392 122h78M392 136h78"/></g>
+    <circle cx="364" cy="102" r="5" fill="url(#brass)" stroke-width="2"/>
+    <circle cx="390" cy="102" r="5" fill="url(#brass)" stroke-width="2"/>
+
+    <!-- LIFEJACKET on a hook -->
+    <circle cx="638" cy="146" r="6" fill="url(#brass)"/>
+    <path d="M610 168q28-18 56 0l10 108q-38 14-76 0z" fill="#f26b2e"/>
+    <path d="M628 162v112M648 162v112" stroke="#c4521f" stroke-width="3"/>
+    <path d="M604 210h68M604 244h68" stroke="#f4f4f4" stroke-width="8"/>
+    <path d="M638 152v14" stroke-width="3"/>
+
+    <!-- SETTEE BERTH with cushions + pillow -->
+    <rect x="16" y="412" width="276" height="40" rx="4" fill="#7a4d2d"/>
+    <rect x="16" y="356" width="276" height="60" rx="12" fill="url(#cushion)"/>
+    <path d="M108 360v52M200 360v52" stroke="#24456e" stroke-width="2.5"/>
+    <rect x="16" y="282" width="276" height="74" rx="12" fill="#4a7bb5"/>
+    <path d="M108 288v62M200 288v62" stroke="#2d5384" stroke-width="2.5"/>
+    <path d="M34 346q-4-30 18-32h66q20 2 16 32q-2 10-12 10h-76q-10 0-12-10z" fill="#ffffff"/>
+    <path d="M48 332q34 6 72 0" fill="none" stroke="#d7dde6" stroke-width="2.5"/>
+    <g fill="#ffffff" stroke="none" opacity="0.8"><circle cx="160" cy="318" r="4"/><circle cx="240" cy="318" r="4"/><circle cx="160" cy="384" r="4"/><circle cx="240" cy="384" r="4"/></g>
+
+    <!-- GALLEY: stove + kettle, sink, cupboards -->
+    <rect x="308" y="300" width="196" height="150" fill="#a7714a"/>
+    <rect x="320" y="352" width="80" height="86" rx="4" fill="#b98457" stroke-width="2.5"/>
+    <rect x="412" y="352" width="80" height="86" rx="4" fill="#b98457" stroke-width="2.5"/>
+    <circle cx="390" cy="396" r="4" fill="url(#brass)" stroke-width="2"/><circle cx="422" cy="396" r="4" fill="url(#brass)" stroke-width="2"/>
+    <rect x="300" y="290" width="212" height="16" rx="3" fill="#e8e2d6"/>
+    <rect x="320" y="264" width="80" height="26" rx="3" fill="#30363d"/>
+    <circle cx="342" cy="270" r="7" fill="#5a636d" stroke-width="2"/>
+    <circle cx="378" cy="270" r="7" fill="#5a636d" stroke-width="2"/>
+    <path d="M362 264q-4-30 16-34q22-4 24 18v16z" fill="#c9ced4"/>
+    <path d="M400 240l16-10" stroke-width="4"/>
+    <path d="M370 228q8-12 18 0" fill="none" stroke-width="3"/>
+    <path d="M430 290v-30q0-8 8-8h14" fill="none" stroke="#9aa4ae" stroke-width="5"/>
+    <path d="M422 292q30 12 60 0" fill="#9aa4ae" stroke-width="2.5"/>
+
+    <!-- CHART TABLE with a chart, dividers and a brass lamp -->
+    <rect x="522" y="308" width="166" height="140" fill="#8d5c37"/>
+    <rect x="532" y="340" width="146" height="44" rx="3" fill="#a7714a" stroke-width="2.5"/>
+    <rect x="532" y="392" width="146" height="44" rx="3" fill="#a7714a" stroke-width="2.5"/>
+    <path d="M592 362h26M592 414h26" stroke-width="3"/>
+    <path d="M514 296h182l-6 16h-170z" fill="#7a4d2d"/>
+    <path d="M530 296l8-26h140l8 26z" fill="#f3ead2"/>
+    <path d="M552 286q20-10 40 0t40 0t30 -6" fill="none" stroke="#7fb0d8" stroke-width="2.5"/>
+    <path d="M560 278l10 8l14-6" fill="none" stroke="#d86f5c" stroke-width="2"/>
+    <path d="M640 290l14-22l6 22" fill="none" stroke="#5a636d" stroke-width="2.5"/>
+    <path d="M676 296v-46" stroke="url(#brass)" stroke-width="5"/>
+    <path d="M660 250h34l-6-22h-22z" fill="url(#brass)"/>
+
+    <!-- COMPANIONWAY: steps up to the open hatch -->
+    <path d="M700 22h96v40h-96z" fill="#fff6d0" stroke-width="2.5"/>
+    <path d="M704 62l-12 388h108V62z" fill="url(#light)" stroke="none"/>
+    <path d="M712 62l-20 388M786 62l8 388" stroke="#6b4428" stroke-width="8"/>
+    <g fill="#a7714a"><rect x="706" y="120" width="82" height="12" rx="2"/><rect x="702" y="190" width="88" height="12" rx="2"/><rect x="699" y="260" width="94" height="12" rx="2"/><rect x="696" y="330" width="98" height="12" rx="2"/><rect x="693" y="400" width="102" height="12" rx="2"/></g>
+
+    <!-- SEA BAG (duffel) -->
+    <ellipse cx="160" cy="584" rx="104" ry="8" fill="#000" opacity="0.2" stroke="none"/>
+    <path d="M70 520q0-42 42-42h96q42 0 42 42v14q0 42-42 42h-96q-42 0-42-42z" fill="#e8dfc8"/>
+    <path d="M110 478v98M210 478v98" stroke="#2f5d7a" stroke-width="6"/>
+    <path d="M110 484q50-36 100 0" fill="none" stroke-width="5"/>
+    <circle cx="70" cy="527" r="10" fill="#d8cfb6" stroke-width="2.5"/>
+
+    <!-- COOLER -->
+    <ellipse cx="588" cy="584" rx="72" ry="7" fill="#000" opacity="0.2" stroke="none"/>
+    <rect x="520" y="486" width="136" height="94" rx="10" fill="#ffffff"/>
+    <rect x="514" y="474" width="148" height="24" rx="8" fill="#d9725f"/>
+    <rect x="566" y="470" width="44" height="10" rx="4" fill="#b85b4a" stroke-width="2"/>
+    <path d="M534 520h108" stroke="#d7dde6" stroke-width="3"/>
+  </g>
+</svg>
