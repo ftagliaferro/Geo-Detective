@@ -24,6 +24,7 @@ Ship v1.1: 15 cases, ES/EN, PC + Android + Web (itch.io), then iOS; ads + remove
 - [x] New core "Persecución" (ADR-0017/0018) — rejected by the owner and removed (ADR-0019)
 - [x] Investigation core (ADR-0019): the suspect's room, witness + objection, departures board + almanac
 - [x] Finishing update (ADR-0020): CCTV magnifier, daily case, endless run, collection, fugitive on the evidence engine, WebGL notice, Windows build
+- [x] Room scenes (ADR-0021): five places where the thief slept, new illustrations with names, four ways to read the hidden message
 - [ ] Points 8 and 10 of the "monotony" review: their content was never written down in the repo; ask the owner what they were
 - [ ] Clean up dead code from the old globe-pin travel (`_wire_pin`, pin strings) once nothing references it
 

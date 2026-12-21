@@ -1100,6 +1100,7 @@ func _plan_evidence() -> void:
 
 
 func _plan_evidence_for(arr: Array, r: Array, offset: int, erng: RandomNumberGenerator) -> void:
+	var scenes: Array = []
 	for k in range(arr.size()):
 		var i := offset + k
 		var p: Dictionary = arr[k]
@@ -1115,7 +1116,9 @@ func _plan_evidence_for(arr: Array, r: Array, offset: int, erng: RandomNumberGen
 				prefer[str(data.cities[c["points_to"]]["country_code"])] = c["points_to"]
 		if p.get("cctv", {}).get("double", false):
 			prefer[str(data.cities[p["cctv"]["city"]]["country_code"])] = p["cctv"]["city"]
-		p["ev"] = Evidence.plan_leg(data, erng, case_number(), r[i], targets, p.get("suggest", []), p.get("sea", false), prefer)
+		var scene := Evidence.scene_for(data, case_number(), i, r[i], scenes)
+		scenes.append(scene)
+		p["ev"] = Evidence.plan_leg(data, erng, case_number(), r[i], targets, p.get("suggest", []), p.get("sea", false), prefer, scene)
 
 
 ## Evidence plan of the leg you are on ({} off the trail and in the final city).
@@ -1149,11 +1152,19 @@ func _find(id: String) -> void:
 	found[stop] = f
 
 
-## The hotel room of this city (off the trail and in the final city: just the notepad).
+## Where the thief slept in this city (ADR-0021): hotel, night train, boat, hostel or flat.
+func room_scene() -> String:
+	var l := leg()
+	if l.is_empty():
+		return Evidence.scene_off(data, current)
+	return str(l.get("scene", "hotel"))
+
+
+## What is hidden there (off the trail and in the final city: just the message).
 func room() -> Dictionary:
 	var l := leg()
 	if l.is_empty():
-		return {"desk": {"type": "notepad"}}
+		return {(Evidence.SECRET_SPOTS[room_scene()] as Array)[0]: {"type": "notepad"}}
 	return l.get("room", {})
 
 
@@ -1164,7 +1175,7 @@ func looks_left() -> int:
 ## Search one place of the thief's room (entering it is the "wiretap" investigation).
 ## Returns {"type": "empty" | "notepad" (+ "clue") | "item" (+ "item")}.
 func search(spot: String) -> Dictionary:
-	if status != "playing" or not visited.has("wiretap") or spot in searched or looks_left() <= 0 or not spot in Evidence.ROOM_SPOTS:
+	if status != "playing" or not visited.has("wiretap") or spot in searched or looks_left() <= 0 or not spot in Evidence.SCENE_SPOTS[room_scene()]:
 		return {}
 	searched.append(spot)
 	var c: Dictionary = room().get(spot, {})

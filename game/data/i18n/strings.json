@@ -2369,16 +2369,16 @@
       "en": "{n} looks left. Look for what's out of place."
     },
     "room_no_looks": {
-      "es": "No te quedan miradas en esta habitación.",
-      "en": "No looks left in this room."
+      "es": "No te quedan miradas acá.",
+      "en": "No looks left here."
     },
     "room_hint": {
-      "es": "Tocá un mueble para revisarlo. Cada lugar que revisás gasta una mirada: fijate bien antes.",
-      "en": "Tap a piece of furniture to search it. Every place you search uses a look: look closely first."
+      "es": "Tocá algo para ver qué es y tocalo de nuevo para revisarlo (con el mouse, un clic). Cada lugar gasta una mirada: fijate bien antes.",
+      "en": "Tap something to see what it is, and tap it again to search it (with a mouse, one click). Each place costs a look: think before you search."
     },
     "room_leave": {
-      "es": "Salir de la habitación",
-      "en": "Leave the room"
+      "es": "Terminar de revisar",
+      "en": "Done searching"
     },
     "room_spot_bed": {
       "es": "Cama",
@@ -2421,8 +2421,8 @@
       "en": "Safe"
     },
     "room_empty_0": {
-      "es": "Nada. Solo cosas del hotel.",
-      "en": "Nothing. Just hotel things."
+      "es": "Nada fuera de lugar.",
+      "en": "Nothing out of place."
     },
     "room_empty_1": {
       "es": "Vacío.",
@@ -2445,8 +2445,8 @@
       "en": "Found {n} things · {l} looks left"
     },
     "room_again": {
-      "es": "Volver a la habitación",
-      "en": "Back to the room"
+      "es": "Volver a revisar",
+      "en": "Search again"
     },
     "witness_role_0": {
       "es": "Mozo del café",
@@ -2729,8 +2729,8 @@
       "en": "near the equator: warm all year"
     },
     "tip_room": {
-      "es": "En la habitación tenés pocas miradas. Los lugares donde el ladrón dejó algo muestran una señal (una puntita de papel). En los casos difíciles la señal es más chica: mirá bien antes de tocar.",
-      "en": "You have few looks in the room. Places where the thief left something show a sign (a corner of paper). In harder cases the sign is smaller: look closely before you tap."
+      "es": "El lugar donde durmió el ladrón cambia de ciudad en ciudad: hotel, tren nocturno, barco, hostel o departamento, y en cada uno la pista escondida se lee de otra forma. Tenés pocas miradas. Donde dejó algo hay una señal (una puntita de papel), más chica en los casos difíciles: mirá bien antes de tocar.",
+      "en": "Where the thief slept changes from city to city: a hotel, a night train, a boat, a hostel or a flat, and in each one the hidden message is read a different way. You have few looks. Where something was left there is a sign (a corner of paper), smaller in the hard cases: look carefully before you tap."
     },
     "tip_witness": {
       "es": "El testigo contesta solo dos preguntas. \"¿Adónde iba?\" da una pista escrita, \"¿Cómo pagó?\" puede dar una prueba y \"¿Cómo era?\" ayuda con la orden de arresto.",
@@ -2767,6 +2767,230 @@
     "tut_clue_room": {
       "es": "Encontraste pruebas (por ejemplo: {what}). No dicen el nombre del lugar: dicen cómo es. En el aeropuerto las vas a comparar con el almanaque de cada vuelo. Esta vez apuntan a {city}, en {country}.",
       "en": "You found evidence (for example: {what}). It doesn't name the place: it describes it. At the airport you will compare it with each flight's almanac. This time it points to {city}, in {country}."
+    },
+    "room_title_hotel": {
+      "es": "Habitación de hotel",
+      "en": "Hotel room"
+    },
+    "room_title_train": {
+      "es": "Camarote del tren nocturno",
+      "en": "Night-train compartment"
+    },
+    "room_title_boat": {
+      "es": "Camarote del barco",
+      "en": "Boat cabin"
+    },
+    "room_title_hostel": {
+      "es": "Habitación compartida del hostel",
+      "en": "Hostel dorm"
+    },
+    "room_title_apartment": {
+      "es": "Departamento alquilado",
+      "en": "Rented flat"
+    },
+    "place_wiretap_hotel": {
+      "es": "Hotel",
+      "en": "Hotel"
+    },
+    "place_wiretap_train": {
+      "es": "Tren nocturno",
+      "en": "Night train"
+    },
+    "place_wiretap_boat": {
+      "es": "Puerto",
+      "en": "Harbour"
+    },
+    "place_wiretap_hostel": {
+      "es": "Hostel",
+      "en": "Hostel"
+    },
+    "place_wiretap_apartment": {
+      "es": "Departamento",
+      "en": "Flat"
+    },
+    "desc_wiretap_hotel": {
+      "es": "La habitación de hotel donde durmió. Tenés pocas miradas: buscá lo que esté fuera de lugar.",
+      "en": "The hotel room where they slept. You have few looks: find what is out of place."
+    },
+    "desc_wiretap_train": {
+      "es": "Llegó en tren nocturno y dejó el camarote. Tenés pocas miradas: buscá lo que esté fuera de lugar.",
+      "en": "They came on the night train and left the compartment. You have few looks: find what is out of place."
+    },
+    "desc_wiretap_boat": {
+      "es": "Durmió en un barco amarrado en el puerto. Tenés pocas miradas: buscá lo que esté fuera de lugar.",
+      "en": "They slept on a boat moored in the harbour. You have few looks: find what is out of place."
+    },
+    "desc_wiretap_hostel": {
+      "es": "Pasó la noche en un hostel, en una habitación compartida. Tenés pocas miradas: buscá lo que esté fuera de lugar.",
+      "en": "They spent the night in a hostel dorm. You have few looks: find what is out of place."
+    },
+    "desc_wiretap_apartment": {
+      "es": "Alquiló un departamento por una noche. Tenés pocas miradas: buscá lo que esté fuera de lugar.",
+      "en": "They rented a flat for one night. You have few looks: find what is out of place."
+    },
+    "room_read_hotel": {
+      "es": "Una libreta: arrancaron la hoja de arriba, pero quedó marcada. Frotá el lápiz sobre la hoja (arrastrá el dedo o el mouse) para leerla.",
+      "en": "A notepad: the top page was torn off, but it left marks. Rub the pencil over the page (drag your finger or the mouse) to read it."
+    },
+    "room_read_apartment": {
+      "es": "Un anotador imantado en la heladera: arrancaron la hoja de arriba, pero quedó marcada. Frotá el lápiz sobre la hoja para leerla.",
+      "en": "A magnetic notepad from the fridge: the top page was torn off, but it left marks. Rub the pencil over it to read it."
+    },
+    "room_read_train": {
+      "es": "Una nota rota en cuatro pedazos. Arrastrá cada pedazo a su lugar dentro del marco para leerla.",
+      "en": "A note torn into four pieces. Drag each piece into place inside the frame to read it."
+    },
+    "room_read_boat": {
+      "es": "La carta náutica parece limpia, pero tiene algo escrito con tinta invisible. Pasá la linterna UV por encima para leerlo.",
+      "en": "The chart looks clean, but something is written on it in invisible ink. Sweep the UV torch over it to read it."
+    },
+    "room_read_hostel": {
+      "es": "Un celular olvidado y bloqueado. Las marcas de grasa en la pantalla delatan el patrón: uní esos puntos de un solo trazo.",
+      "en": "A forgotten, locked phone. The grease smudges on the screen give the pattern away: join those dots in one stroke."
+    },
+    "room_read_done": {
+      "es": "Leído. Quedó anotado en tu libreta.",
+      "en": "Read. It is in your notebook now."
+    },
+    "room_phone_wrong": {
+      "es": "Ese no es el patrón. Mirá bien las marcas de grasa: el trazo pasa por todas y no saltea ninguna.",
+      "en": "That is not the pattern. Look at the smudges again: the stroke goes through all of them and skips none."
+    },
+    "room_phone_blank": {
+      "es": "(no hay mensajes nuevos)",
+      "en": "(no new messages)"
+    },
+    "room_tap_again": {
+      "es": "{name}: tocá de nuevo para revisarlo.",
+      "en": "{name}: tap again to search it."
+    },
+    "room_names_show": {
+      "es": "Nombres",
+      "en": "Names"
+    },
+    "room_names_hide": {
+      "es": "Ocultar nombres",
+      "en": "Hide names"
+    },
+    "room_spot_bunk_top": {
+      "es": "Cucheta de arriba",
+      "en": "Top bunk"
+    },
+    "room_spot_bunk_bottom": {
+      "es": "Cucheta de abajo",
+      "en": "Bottom bunk"
+    },
+    "room_spot_rack": {
+      "es": "Portaequipaje",
+      "en": "Luggage rack"
+    },
+    "room_spot_table": {
+      "es": "Mesita plegable",
+      "en": "Folding table"
+    },
+    "room_spot_sink": {
+      "es": "Lavatorio",
+      "en": "Washbasin"
+    },
+    "room_spot_door": {
+      "es": "Bolsillo de la puerta",
+      "en": "Door pocket"
+    },
+    "room_spot_bag": {
+      "es": "Bolso de cuero",
+      "en": "Leather bag"
+    },
+    "room_spot_berth": {
+      "es": "Cucheta con almohadones",
+      "en": "Berth"
+    },
+    "room_spot_shelf": {
+      "es": "Estante",
+      "en": "Shelf"
+    },
+    "room_spot_cupboard": {
+      "es": "Armario de arriba",
+      "en": "Overhead cupboard"
+    },
+    "room_spot_galley": {
+      "es": "Cocinita",
+      "en": "Galley"
+    },
+    "room_spot_chart": {
+      "es": "Mesa de cartas náuticas",
+      "en": "Chart table"
+    },
+    "room_spot_lifejacket": {
+      "es": "Chaleco salvavidas",
+      "en": "Life jacket"
+    },
+    "room_spot_hatch": {
+      "es": "Escalera y escotilla",
+      "en": "Ladder and hatch"
+    },
+    "room_spot_seabag": {
+      "es": "Bolso marinero",
+      "en": "Sea bag"
+    },
+    "room_spot_cooler": {
+      "es": "Conservadora",
+      "en": "Cool box"
+    },
+    "room_spot_board": {
+      "es": "Cartelera",
+      "en": "Notice board"
+    },
+    "room_spot_towel": {
+      "es": "Toallero",
+      "en": "Towel rail"
+    },
+    "room_spot_locker": {
+      "es": "Casillero",
+      "en": "Locker"
+    },
+    "room_spot_backpack": {
+      "es": "Mochila",
+      "en": "Backpack"
+    },
+    "room_spot_laundry": {
+      "es": "Bolsa de ropa sucia",
+      "en": "Laundry bag"
+    },
+    "room_spot_bookshelf": {
+      "es": "Biblioteca",
+      "en": "Bookcase"
+    },
+    "room_spot_picture": {
+      "es": "Cuadro",
+      "en": "Picture"
+    },
+    "room_spot_sofa": {
+      "es": "Sillón",
+      "en": "Sofa"
+    },
+    "room_spot_coffee_table": {
+      "es": "Mesa ratona",
+      "en": "Coffee table"
+    },
+    "room_spot_rug": {
+      "es": "Alfombra",
+      "en": "Rug"
+    },
+    "room_spot_plant": {
+      "es": "Planta",
+      "en": "Plant"
+    },
+    "room_spot_fridge": {
+      "es": "Heladera",
+      "en": "Fridge"
+    },
+    "room_spot_counter": {
+      "es": "Mesada",
+      "en": "Kitchen counter"
+    },
+    "room_spot_cabinet": {
+      "es": "Alacena",
+      "en": "Wall cupboard"
     }
   }
 }
