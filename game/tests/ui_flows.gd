@@ -19,6 +19,8 @@ const Evidence = preload("res://core/evidence.gd")
 var main
 var checks := 0
 var objections := 0
+var approaches := 0
+var games := {}           # ADR-0022: reveal games played, by variant
 var boards_solved := 0
 var failures := 0
 var _missing := RegEx.new()
@@ -98,6 +100,16 @@ func _finish_overlay(n: Node) -> void:
 			n.debug_finish()
 		n.closed.emit()
 	elif n.has_method("present"):          # witness: how they paid + where; catch a lie
+		if n.get("style") == "kiosk" and n._approach_pending():
+			# ADR-0022: win the kiosk seller over (every other time on purpose: right or wrong).
+			var mood: String = main.state.witness_mood()
+			approaches += 1
+			if approaches % 2 == 0:
+				mood = Evidence.MOODS[(Evidence.MOODS.find(mood) + 1) % 3]
+			var before: int = main.state.questions_left()
+			n._find_approach(mood).pressed.emit()
+			check(main.state.questions_left() == before + (1 if approaches % 2 == 1 else 0), "kiosk approach changes the questions left")
+			check(not n._approach_pending(), "the approach is one try")
 		n.ask("pay")
 		n.ask("where")
 		var st = main.state
@@ -111,6 +123,8 @@ func _finish_overlay(n: Node) -> void:
 					break
 		n.closed.emit()
 	elif n.has_method("debug_solve"):        # clue reveal mini-games
+		var v := str(n.get("variant"))
+		games[v] = int(games.get(v, 0)) + 1
 		n.debug_solve()
 		n.done.emit(true)
 	elif n.has_method("hit"):              # sighting / checkpoint
@@ -856,5 +870,9 @@ func _run() -> void:
 		for k in _one_screen_bad:
 			print("  TOO BIG: %s -> %s" % [k, _one_screen_bad[k]])
 	print("boards solved by evidence: %d, objections won: %d" % [boards_solved, objections])
+	print("kiosk approaches: %d, reveal games: %s" % [approaches, games])
+	for v in ["lens", "tiles", "post", "order", "pawn", "courier"]:
+		check(int(games.get(v, 0)) > 0, "the %s game was played" % v)
+	check(approaches > 0, "a kiosk witness was approached")
 	print("UI flows%s: %d checks, %d failed, screens scanned: %s" % [" (%dx%d)" % [phone_size.x, phone_size.y] if phone_size != Vector2i.ZERO else "", checks, failures, _scanned.keys().size()])
 	quit(1 if failures > 0 else 0)

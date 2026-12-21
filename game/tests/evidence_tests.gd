@@ -384,3 +384,67 @@ func test_room_scenes_vary() -> void:
 		var sc := Evidence.scene_off(data, c)
 		check(sc in Evidence.SCENES, "off-trail scene valid | " + c)
 		check(sc == Evidence.scene_off(data, c), "off-trail scene stable | " + c)
+
+
+## ADR-0022: the witness, the picture and the money trail change from city to city.
+func test_source_styles_vary() -> void:
+	var counts := {}
+	for cid in _case_ids():
+		for sd in range(1, 6):
+			var s = CaseState.new(data, cid, sd * 7919)
+			var r: Array = s.case_def["route"]
+			var prev := {}
+			var seen := {}
+			for i in range(r.size() - 1):
+				var p: Dictionary = s.plan[i]
+				if not p.has("ev"):
+					continue
+				var st: Dictionary = p["ev"].get("styles", {})
+				for spot in Evidence.SOURCE_STYLES:
+					var v: String = str(st.get(spot, ""))
+					check(v in Evidence.SOURCE_STYLES[spot], "style valid | %s/%d %d %s=%s" % [cid, sd, i, spot, v])
+					if prev.has(spot):
+						check(v != prev[spot], "never the same %s style twice in a row | %s/%d %d" % [spot, cid, sd, i])
+					var key: String = spot + ":" + v
+					counts[key] = int(counts.get(key, 0)) + 1
+					var sk: Dictionary = seen.get(spot, {})
+					sk[v] = true
+					seen[spot] = sk
+				prev = st
+				if s.case_number() == 1 and i == 0:
+					check(st == {"contact": "cafe", "cctv": "avenue", "money": "exchange"}, "the first city of the first case keeps the classic sources")
+			if r.size() >= 4:
+				for spot in seen:
+					check((seen[spot] as Dictionary).size() >= 2, "a case shows at least two %s styles | %s/%d" % [spot, cid, sd])
+	for key in counts:
+		check(int(counts[key]) > 20, "every style shows up | %s %d" % [key, counts[key]])
+	# Off the trail: fixed per city, valid.
+	for c in data.cities:
+		var st := Evidence.styles_off(c)
+		for spot in Evidence.SOURCE_STYLES:
+			check(st[spot] in Evidence.SOURCE_STYLES[spot], "off-trail style valid | " + c)
+		check(st == Evidence.styles_off(c), "off-trail styles stable | " + c)
+
+
+## The kiosk witness: matching her mood earns one more question; one try per city.
+func test_kiosk_approach() -> void:
+	var tried := 0
+	for cid in _case_ids():
+		for sd in range(1, 4):
+			var s = CaseState.new(data, cid, sd * 104729)
+			if not s.on_trail() or s.source_style("contact") != "kiosk":
+				check(s.approach("nervous").is_empty(), "no approach where the witness is not at a kiosk | " + cid)
+				continue
+			check(s.approach(s.witness_mood()).is_empty(), "no approach before talking to her")
+			s.visit("contact")
+			var base: int = s.questions_left()
+			var good: bool = (sd % 2) == 0
+			var mood: String = s.witness_mood()
+			if not good:
+				mood = Evidence.MOODS[(Evidence.MOODS.find(mood) + 1) % 3]
+			var r: Dictionary = s.approach(mood)
+			check(r.get("right", null) == good, "approach right only with her mood | " + cid)
+			check(s.questions_left() == base + (1 if good else 0), "right approach -> one more question | " + cid)
+			check(s.approach(s.witness_mood()).is_empty(), "one try per city | " + cid)
+			tried += 1
+	check(tried >= 5, "kiosk witnesses were tried (%d)" % tried)

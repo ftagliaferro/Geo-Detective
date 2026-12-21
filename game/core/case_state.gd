@@ -75,6 +75,7 @@ var searched: Array = []             # hotel room places searched in this city (
 var found: Dictionary = {}           # stop -> [evidence ids found for that leg]
 var asked: Array = []                # witness questions asked in this city
 var objection := ""                  # "" | "right" | "wrong" (this city)
+var approached := ""                 # kiosk witness: "" | "right" | "wrong" (this city, ADR-0022)
 var pad_read := false                # the notepad of this city's room was found
 
 
@@ -418,6 +419,7 @@ func travel_to_pin(lat: float, lon: float) -> Dictionary:
 	searched.clear()
 	asked.clear()
 	objection = ""
+	approached = ""
 	pad_read = false
 	actions_used = 0
 	action_bonus = 0
@@ -1101,6 +1103,7 @@ func _plan_evidence() -> void:
 
 func _plan_evidence_for(arr: Array, r: Array, offset: int, erng: RandomNumberGenerator) -> void:
 	var scenes: Array = []
+	var styles := {}
 	for k in range(arr.size()):
 		var i := offset + k
 		var p: Dictionary = arr[k]
@@ -1119,6 +1122,8 @@ func _plan_evidence_for(arr: Array, r: Array, offset: int, erng: RandomNumberGen
 		var scene := Evidence.scene_for(data, case_number(), i, r[i], scenes)
 		scenes.append(scene)
 		p["ev"] = Evidence.plan_leg(data, erng, case_number(), r[i], targets, p.get("suggest", []), p.get("sea", false), prefer, scene)
+		styles = Evidence.styles_for(case_number(), i, r[i], styles)
+		p["ev"]["styles"] = styles
 
 
 ## Evidence plan of the leg you are on ({} off the trail and in the final city).
@@ -1160,6 +1165,31 @@ func room_scene() -> String:
 	return str(l.get("scene", "hotel"))
 
 
+## Who the witness is, where the next city's picture comes from, where the money is read
+## (ADR-0022). `spot`: contact, cctv or money.
+func source_style(spot: String) -> String:
+	var l := leg()
+	var st: Dictionary = l.get("styles", {}) if not l.is_empty() else Evidence.styles_off(current)
+	if st.is_empty():
+		st = Evidence.styles_off(current)
+	return str(st.get(spot, (Evidence.SOURCE_STYLES.get(spot, [""]) as Array)[0]))
+
+
+## The kiosk witness's mood this city.
+func witness_mood() -> String:
+	return Evidence.mood_for(case_number(), stop, current)
+
+
+## Win the kiosk witness over by matching her mood: right, one more question. One try,
+## before the first question.
+func approach(mood: String) -> Dictionary:
+	if status != "playing" or not visited.has("contact") or approached != "" or not asked.is_empty() \
+			or source_style("contact") != "kiosk" or not mood in Evidence.MOODS:
+		return {}
+	approached = "right" if mood == witness_mood() else "wrong"
+	return {"right": approached == "right"}
+
+
 ## What is hidden there (off the trail and in the final city: just the message).
 func room() -> Dictionary:
 	var l := leg()
@@ -1190,7 +1220,7 @@ func search(spot: String) -> Dictionary:
 
 
 func questions_left() -> int:
-	return Evidence.QUESTIONS + (1 if has_gadget("book") else 0) - asked.size()
+	return Evidence.QUESTIONS + (1 if has_gadget("book") else 0) + (1 if approached == "right" else 0) - asked.size()
 
 
 ## Ask the café witness (entering is the "contact" investigation).

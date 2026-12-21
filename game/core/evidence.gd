@@ -54,6 +54,44 @@ static func scene_off(data, city: String) -> String:
 	return cands[absi(hash("off/" + city)) % cands.size()]
 
 
+## The other sources change from city to city too (ADR-0022): who the witness is, where the
+## picture of the next city comes from, and where the money trail is read.
+const SOURCE_STYLES := {"contact": ["cafe", "taxi", "kiosk"], "cctv": ["avenue", "subway", "post"],
+	"money": ["exchange", "pawn", "courier"]}
+
+
+## Styles of a trail city: the first city of the first case keeps the classic ones (the
+## tutorial); otherwise never the same style as the previous city. Deterministic (no rng),
+## so the daily case is the same for everyone and the evidence plan is untouched.
+static func styles_for(case_n: int, stop_i: int, city: String, prev: Dictionary) -> Dictionary:
+	var out := {}
+	for spot in SOURCE_STYLES:
+		var opts: Array = SOURCE_STYLES[spot]
+		if case_n == 1 and stop_i == 0:
+			out[spot] = opts[0]
+			continue
+		var cands: Array = opts.filter(func(st): return st != str(prev.get(spot, "")))
+		out[spot] = cands[absi(hash("%s/%d/%d/%s" % [spot, case_n, stop_i, city])) % cands.size()]
+	return out
+
+
+## Off the trail and in the final city: fixed styles for the city.
+static func styles_off(city: String) -> Dictionary:
+	var out := {}
+	for spot in SOURCE_STYLES:
+		var opts: Array = SOURCE_STYLES[spot]
+		out[spot] = opts[absi(hash("off/%s/%s" % [spot, city])) % opts.size()]
+	return out
+
+
+## The kiosk witness only opens up if you match her mood (one of MOODS, fixed per city).
+const MOODS := ["nervous", "greedy", "proud"]
+
+
+static func mood_for(case_n: int, stop_i: int, city: String) -> String:
+	return MOODS[absi(hash("mood/%d/%d/%s" % [case_n, stop_i, city])) % MOODS.size()]
+
+
 static func board_size(case_n: int, sea: bool) -> int:
 	return [4, 5, 6][level(case_n) - 1] + (1 if sea else 0)
 

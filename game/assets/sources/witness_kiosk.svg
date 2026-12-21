@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240" viewBox="0 0 800 240">
+  <rect width="800" height="240" fill="#cfe6f5"/>
+  <rect y="200" width="800" height="40" fill="#b8b2a6"/>
+  <g stroke="#a39d91" stroke-width="2"><line x1="0" y1="214" x2="800" y2="214"/><line x1="120" y1="200" x2="100" y2="240"/><line x1="320" y1="200" x2="300" y2="240"/><line x1="520" y1="200" x2="500" y2="240"/><line x1="720" y1="200" x2="700" y2="240"/></g>
+  <!-- kiosk body -->
+  <rect x="150" y="60" width="630" height="150" fill="#2f6b4f"/>
+  <!-- awning -->
+  <g>
+    <path d="M140 36 L790 36 L790 66 L140 66 Z" fill="#fff"/>
+    <g fill="#d9534f"><rect x="140" y="36" width="50" height="30"/><rect x="240" y="36" width="50" height="30"/><rect x="340" y="36" width="50" height="30"/><rect x="440" y="36" width="50" height="30"/><rect x="540" y="36" width="50" height="30"/><rect x="640" y="36" width="50" height="30"/><rect x="740" y="36" width="50" height="30"/></g>
+    <path d="M140 66 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 q25 14 50 0 L790 66 Z" fill="#d9534f"/>
+  </g>
+  <rect x="140" y="18" width="650" height="20" fill="#1f4d38"/>
+  <!-- magazine racks -->
+  <g>
+    <rect x="300" y="84" width="58" height="76" fill="#f59e0b"/><rect x="306" y="92" width="46" height="10" fill="#fff"/><circle cx="329" cy="132" r="16" fill="#fde68a"/>
+    <rect x="366" y="84" width="58" height="76" fill="#3b82f6"/><rect x="372" y="92" width="46" height="10" fill="#fff"/><rect x="380" y="114" width="30" height="34" fill="#93c5fd"/>
+    <rect x="432" y="84" width="58" height="76" fill="#ec4899"/><rect x="438" y="92" width="46" height="10" fill="#fff"/><circle cx="461" cy="132" r="14" fill="#fbcfe8"/>
+    <rect x="498" y="84" width="58" height="76" fill="#10b981"/><rect x="504" y="92" width="46" height="10" fill="#fff"/><path d="M510 150 L527 116 L544 150 Z" fill="#a7f3d0"/>
+    <rect x="564" y="84" width="58" height="76" fill="#8b5cf6"/><rect x="570" y="92" width="46" height="10" fill="#fff"/><rect x="578" y="114" width="30" height="8" fill="#ddd6fe"/><rect x="578" y="128" width="30" height="8" fill="#ddd6fe"/>
+    <rect x="630" y="84" width="58" height="76" fill="#ef4444"/><rect x="636" y="92" width="46" height="10" fill="#fff"/><circle cx="659" cy="132" r="15" fill="#fecaca"/>
+    <rect x="696" y="84" width="58" height="76" fill="#f2c14e"/><rect x="702" y="92" width="46" height="10" fill="#fff"/><rect x="710" y="114" width="30" height="34" fill="#fef3c7"/>
+  </g>
+  <!-- newspaper stacks on the counter -->
+  <rect x="150" y="166" width="630" height="14" fill="#1f4d38"/>
+  <g>
+    <rect x="320" y="150" width="90" height="18" fill="#f5f5f0" stroke="#bbb"/><rect x="326" y="154" width="60" height="4" fill="#333"/><rect x="326" y="160" width="40" height="3" fill="#999"/>
+    <rect x="430" y="146" width="90" height="22" fill="#f5f5f0" stroke="#bbb"/><rect x="436" y="150" width="70" height="5" fill="#333"/><rect x="436" y="158" width="50" height="3" fill="#999"/>
+    <rect x="540" y="150" width="90" height="18" fill="#efe6d0" stroke="#bbb"/><rect x="546" y="154" width="56" height="4" fill="#333"/><rect x="546" y="160" width="36" height="3" fill="#999"/>
+    <rect x="650" y="148" width="90" height="20" fill="#f5f5f0" stroke="#bbb"/><rect x="656" y="152" width="64" height="5" fill="#333"/><rect x="656" y="160" width="44" height="3" fill="#999"/>
+  </g>
+  <!-- tree -->
+  <rect x="60" y="120" width="12" height="90" fill="#8b5a2b"/>
+  <circle cx="66" cy="100" r="46" fill="#7fb77e"/><circle cx="38" cy="120" r="28" fill="#6aa66a"/><circle cx="94" cy="118" r="30" fill="#6aa66a"/>
+</svg>
