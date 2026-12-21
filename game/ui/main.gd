@@ -1704,7 +1704,7 @@ func _place_row(parent: Control, spot: String) -> Control:
 	var hv := _vbox(head, 0)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title(hv, _place_name(spot), 17 if compact else 16)
-	_label(hv, "%s · %s" % [loc.s("spot_" + spot), loc.s("q_who" if who else "q_where")], 12, accent, "ui_bold")
+	_label(hv, "%s · %s" % [_spot_label(spot), loc.s("q_who" if who else "q_where")], 12, accent, "ui_bold")
 	if not done and not burned and state.on_trail():
 		var cl := _clarity(spot)
 		if not cl.is_empty():
@@ -1992,7 +1992,7 @@ func _jam(t: String) -> String:
 
 
 func _clue_text(clue: Dictionary, spot: String) -> String:
-	var src: String = loc.s("event_source") if spot == "event" else (loc.s("gadget_file_name") if spot == "file" else loc.s("spot_" + spot))
+	var src: String = loc.s("event_source") if spot == "event" else (loc.s("gadget_file_name") if spot == "file" else _spot_label(spot))
 	return "%s · %s — %s" % [_city(state.current), src, _card_text(clue).replace("\n", " ")]
 
 
@@ -2015,7 +2015,7 @@ func _note(clue: Dictionary, spot: String) -> void:
 func _reveal_texts(spot: String, clue: Dictionary) -> Dictionary:
 	var q: String = "q_who" if (state.is_final() or spot == "money") else "q_where"
 	var t := {
-		"title": loc.s("spot_" + spot), "subtitle": loc.s(q), "icon": spot,
+		"title": _spot_label(spot), "subtitle": loc.s(q), "icon": spot,
 		"color": Style.ROSE if q == "q_who" else Style.SKY,
 		"body": _card_text(clue), "continue": loc.s("reveal_continue"),
 		"hint": loc.s("tune_hint"), "status_search": loc.s("tune_search"), "status_close": loc.s("tune_close"),
@@ -2032,10 +2032,70 @@ func _reveal_texts(spot: String, clue: Dictionary) -> Dictionary:
 		"mood_nervous": loc.s("mood_nervous"), "mood_greedy": loc.s("mood_greedy"), "mood_proud": loc.s("mood_proud"),
 		"tone_nervous": loc.s("tone_nervous"), "tone_greedy": loc.s("tone_greedy"), "tone_proud": loc.s("tone_proud"),
 	}
+	for k in ["tiles_hint", "tiles_status", "post_hint", "post_wrong", "post_status", "pawn_hint", "pawn_wrong",
+			"pawn_status", "courier_hint", "courier_status", "courier_from", "courier_to", "courier_original", "order_status"]:
+		t[k] = loc.s(k)
+	if _styled(spot):
+		t.merge(_style_texts(spot))
 	if clue.get("kind") == "street" and clue["street"].has("credit"):
 		var cr: Dictionary = clue["street"]["credit"]
 		t["credit"] = loc.s("photo_credit", {"artist": cr["artist"], "license": cr["license"]})
 	return t
+
+
+## Per-city details of the ADR-0022 games: the postmarks (this city and five others, never
+## the next one) and the parcel's forwarding labels (P.O. boxes and depots, no cities: they
+## must not look like a destination clue).
+func _style_texts(spot: String) -> Dictionary:
+	var out := {}
+	var seed_s := "%s/%d/%s" % [state.current, state.stop, spot]
+	if spot == "cctv":
+		# Postcards: the stamps are flags; the suspect's has this country's. Look-alike flags
+		# first (same layout, shared colours); never the next country's.
+		var here_cc: String = str(data.cities[state.current]["country_code"])
+		var nxt_cc := ""
+		var c: Dictionary = state.peek("cctv")
+		if c.get("kind") == "street" and data.cities.has(str(c.get("city", ""))):
+			nxt_cc = str(data.cities[c["city"]]["country_code"])
+		var names := {}
+		for id in data.cities:
+			var cc: String = str(data.cities[id]["country_code"])
+			if not names.has(cc) and FlagView.has_flag(cc):
+				names[cc] = loc.t(data.cities[id]["country"])
+		var others: Array = names.keys().filter(func(cc): return cc != here_cc and cc != nxt_cc)
+		var score := func(cc: String) -> int: return _flag_likeness(here_cc, cc) * 1000 + absi(hash(seed_s + cc)) % 1000
+		others.sort_custom(func(a, b): return score.call(a) > score.call(b))
+		var cards: Array = [[here_cc, names.get(here_cc, "")]]
+		for cc in others.slice(0, 5):
+			cards.append([cc, names[cc]])
+		out["post_cards"] = cards
+		out["post_city"] = _city(state.current)
+		out["post_country"] = loc.t(data.cities[state.current]["country"])
+	elif spot == "money":
+		var h := absi(hash(seed_s))
+		var labels: Array = []
+		for k in range(2 + h % 2):
+			var a: String = loc.s("courier_box", {"n": 1000 + (h / (k + 3)) % 8999})
+			var b: String = loc.s("courier_depot", {"n": "%d-%s" % [1 + (h / (k + 7)) % 9, "ABCDEF"[(h / (k + 11)) % 6]]})
+			labels.append({"from": a if k % 2 == 0 else b, "to": b if k % 2 == 0 else a})
+		out["courier_labels"] = labels
+	return out
+
+
+## How alike two flags look: same layout (stripes across / down, plain field) and colours.
+func _flag_likeness(a: String, b: String) -> int:
+	var fa: Array = FlagView.FLAGS.get(a, [])
+	var fb: Array = FlagView.FLAGS.get(b, [])
+	if fa.is_empty() or fb.is_empty():
+		return 0
+	var sc := 0
+	if str(fa[0][0]) == str(fb[0][0]):
+		sc += 2
+	var ca := str(fa).to_lower()
+	for col in ["ffffff", "000000", "ce1126", "ff0000", "0055a4", "009246", "ffce00", "002395"]:
+		if col in ca and col in str(fb).to_lower():
+			sc += 1
+	return sc
 
 
 ## Alternate between the classic reveal and a second interactive mini-game (ADR-0012).
@@ -2047,8 +2107,14 @@ func _pick_variant(kind: String, img) -> String:
 		return ""
 	if kind == "cctv" and (img == null or not ResourceLoader.exists(img)):
 		return ""
+	if _styled(kind):
+		# ADR-0022: the setting of this city decides how it is read.
+		return STYLE_GAME.get(state.source_style(kind), "")
 	var opts: Array = VARIANTS[kind]
 	return opts[randi() % opts.size()]
+
+
+const STYLE_GAME := {"avenue": "lens", "subway": "tiles", "post": "post", "exchange": "order", "pawn": "pawn", "courier": "courier"}
 
 
 func _investigate(spot: String) -> void:
@@ -3357,13 +3423,28 @@ func _special_results(v: VBoxContainer, bh: BoxContainer, won: bool) -> void:
 func _place_name(spot: String) -> String:
 	if spot == "wiretap" and state != null:
 		return loc.s("place_wiretap_" + state.room_scene())
+	if _styled(spot):
+		return loc.s("place_%s_%s" % [spot, state.source_style(spot)])
 	return loc.s("place_" + spot)
 
 
 func _place_desc(spot: String) -> String:
 	if spot == "wiretap" and state != null:
 		return loc.s("desc_wiretap_" + state.room_scene())
+	if _styled(spot):
+		return loc.s("desc_%s_%s" % [spot, state.source_style(spot)])
 	return loc.s("desc_" + spot)
+
+
+## So do the witness, the picture and the money trail (ADR-0022).
+func _styled(spot: String) -> bool:
+	return state != null and state.has_method("source_style") and spot in ["contact", "cctv", "money"]
+
+
+func _spot_label(spot: String) -> String:
+	if _styled(spot):
+		return loc.s("spot_%s_%s" % [spot, state.source_style(spot)])
+	return loc.s("spot_" + spot)
 
 
 ## Collection (ADR-0020): a postcard for every city reached, a card for every thief caught.
@@ -4017,7 +4098,7 @@ func _tut_city() -> Dictionary:
 				break
 		if _consistent_suspects().size() > 1 and next_spot != "":
 			return {"id": "final_inv_" + next_spot, "key": "tut_final_investigate", "target": "Investigate_" + next_spot,
-				"args": {"spot": loc.s("spot_" + next_spot)}}
+				"args": {"spot": _spot_label(next_spot)}}
 		return {"id": "final_board", "key": "tut_final_board", "target": "BoardButton"}
 	if not st.on_trail():
 		return {"id": "miss", "key": "tut_miss", "target": "TravelButton", "args": _city_args(st.route()[st.stop])}

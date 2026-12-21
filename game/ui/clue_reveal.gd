@@ -11,6 +11,7 @@ const Fx = preload("res://ui/fx.gd")
 const SuspectPortrait = preload("res://ui/suspect_portrait.gd")
 const IconView = preload("res://ui/icon_view.gd")
 const Sfx = preload("res://ui/sfx.gd")
+const SourceGames = preload("res://ui/source_games.gd")
 
 const TUNE_TIME := 7.0
 const TUNE_TOL := 5.0
@@ -65,6 +66,7 @@ var _lens_cells: Dictionary = {}
 var _lens_detail := Vector2(-9, -9)
 var _lens_found := false
 var _lens_t := 0.0
+var _game: Control        # ADR-0022: tiles / post / pawn / courier
 const GAME_TIME := 8.0
 const LENS_NEED := 0.45     # share of the photo to sweep before the report is readable
 const LENS_SHADER := """
@@ -145,6 +147,7 @@ func setup(p_kind: String, p_texts: Dictionary, p_image = null, p_portrait := {}
 		["cctv", "lens"]: _build_lens()
 		["contact", "interrogate"]: _build_interrogate()
 		["money", "order"]: _build_order()
+		["cctv", "tiles"], ["cctv", "post"], ["money", "pawn"], ["money", "courier"]: _build_source_game()
 		_:
 			variant = ""
 			match kind:
@@ -298,6 +301,10 @@ func _lock(fast: bool) -> void:
 
 ## Test hook: lock the tuner as if the player matched the signal in time.
 func debug_solve() -> void:
+	if _game != null:
+		if not _game_over:
+			_game.debug_solve()
+		return
 	if variant != "":
 		if not _game_over:
 			_win_game(true)
@@ -789,9 +796,69 @@ func _build_order() -> void:
 				_order_mistake = true
 				Sfx.play("fail", -8.0)
 				Fx.shake(b, 6))
-	_timer_row()
+	_timer_row(false)   # no clock (ADR-0022): sort them without mistakes to save 1 h
+	_status.text = texts.get("order_status", "")
 	_body_label(_col, -1.0)
 	_body.visible = false
+
+
+# ----------------------------------------------------------- ADR-0022 source games
+
+func _build_source_game() -> void:
+	var hint := _text(_col, "", "ui", 15, Style.INK2)
+	var tex: Texture2D = load(image_path) if image_path != null and ResourceLoader.exists(image_path) else null
+	var h := 0.0
+	match variant:
+		"tiles":
+			_game = SourceGames.Tiles.new()
+			_game.setup(tex, _rng)
+			h = 170.0 if short else (210.0 if narrow else 290.0)
+			hint.text = texts.get("tiles_hint", "")
+		"post":
+			_game = SourceGames.Postcards.new()
+			_game.setup(tex, texts.get("post_cards", []), _rng)
+			h = 176.0 if short else (290.0 if narrow else 280.0)
+			hint.text = str(texts.get("post_hint", "")).format({"city": texts.get("post_city", ""), "country": texts.get("post_country", "")})
+		"pawn":
+			_game = SourceGames.PawnShelf.new()
+			_game.setup(_rng)
+			h = 176.0 if short else (_width - 40.0) / 1.6 if narrow else 300.0
+			hint.text = str(texts.get("pawn_hint", "")).format({"n": _game.ticket()})
+		"courier":
+			_game = SourceGames.Courier.new()
+			_game.head_from = texts.get("courier_from", "FROM")
+			_game.head_to = texts.get("courier_to", "TO")
+			_game.head_orig = texts.get("courier_original", "ORIGINAL")
+			_game.contents = str(texts.get("body", "")).get_slice("\n", 0)
+			_game.setup(texts.get("courier_labels", []), _rng)
+			h = 160.0 if short else (190.0 if narrow else 230.0)
+			hint.text = texts.get("courier_hint", "")
+	_game.name = "SourceGame"
+	_game.custom_minimum_size = Vector2(0, h)
+	_col.add_child(_game)
+	_game.solved.connect(_win_game)
+	_game.changed.connect(_game_status)
+	_timer_row(false)
+	_game_status()
+	if variant in ["tiles", "post"] and texts.get("credit", "") != "":
+		_text(_col, texts["credit"], "ui", 11, Style.MUTED)
+	_body_label(_col, -1.0)
+	_body.visible = false
+	Sfx.play("shutter" if kind == "cctv" else "paper")
+
+
+func _game_status() -> void:
+	if _game == null or _status == null or _game_over:
+		return
+	match variant:
+		"tiles":
+			_status.text = str(texts.get("tiles_status", "")).format({"n": _game.swaps, "best": _game.best})
+		"post":
+			_status.text = str(texts.get("post_wrong", "")).format({"country": _game.last_wrong}) if _game.last_wrong != "" else texts.get("post_status", "")
+		"pawn":
+			_status.text = str(texts.get("pawn_wrong", "")).format({"n": _game.last_wrong}) if _game.last_wrong >= 0 else texts.get("pawn_status", "")
+		"courier":
+			_status.text = str(texts.get("courier_status", "")).format({"n": _game.peeled, "t": _game.total()})
 
 
 ## Size of the screen this card is shown on (desktop size when not in a scene yet).

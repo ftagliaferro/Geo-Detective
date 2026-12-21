@@ -2991,6 +2991,218 @@
     "room_spot_cabinet": {
       "es": "Alacena",
       "en": "Wall cupboard"
+    },
+    "place_contact_cafe": {
+      "es": "Café",
+      "en": "Café"
+    },
+    "place_contact_taxi": {
+      "es": "Parada de taxis",
+      "en": "Taxi rank"
+    },
+    "place_contact_kiosk": {
+      "es": "Kiosco de diarios",
+      "en": "Newsstand"
+    },
+    "place_cctv_avenue": {
+      "es": "Avenida principal",
+      "en": "Main avenue"
+    },
+    "place_cctv_subway": {
+      "es": "Estación de subte",
+      "en": "Metro station"
+    },
+    "place_cctv_post": {
+      "es": "Correo",
+      "en": "Post office"
+    },
+    "place_money_exchange": {
+      "es": "Casa de cambio",
+      "en": "Exchange office"
+    },
+    "place_money_pawn": {
+      "es": "Casa de empeño",
+      "en": "Pawnshop"
+    },
+    "place_money_courier": {
+      "es": "Encomiendas",
+      "en": "Parcel office"
+    },
+    "spot_contact_cafe": {
+      "es": "Testigo",
+      "en": "Witness"
+    },
+    "spot_contact_taxi": {
+      "es": "Testigo por chat",
+      "en": "Witness on chat"
+    },
+    "spot_contact_kiosk": {
+      "es": "Testigo desconfiada",
+      "en": "Wary witness"
+    },
+    "spot_cctv_avenue": {
+      "es": "Cámaras de seguridad",
+      "en": "CCTV footage"
+    },
+    "spot_cctv_subway": {
+      "es": "Cámara dañada",
+      "en": "Damaged camera"
+    },
+    "spot_cctv_post": {
+      "es": "Postal del sospechoso",
+      "en": "The suspect's postcard"
+    },
+    "spot_money_exchange": {
+      "es": "Rastro de dinero",
+      "en": "Money trail"
+    },
+    "spot_money_pawn": {
+      "es": "Objeto empeñado",
+      "en": "Pawned item"
+    },
+    "spot_money_courier": {
+      "es": "Paquete reenviado",
+      "en": "Forwarded parcel"
+    },
+    "desc_contact_cafe": {
+      "es": "El mozo del café lo vio. Te contesta dos preguntas: elegí bien.",
+      "en": "The café waiter saw them. Two questions: choose well."
+    },
+    "desc_contact_taxi": {
+      "es": "Un taxista lo llevó y te escribe por chat mientras maneja. Dos preguntas.",
+      "en": "A taxi driver took them and texts you while driving. Two questions."
+    },
+    "desc_contact_kiosk": {
+      "es": "La vendedora de diarios lo vio, pero desconfía. Si le hablás como a ella le gusta, te contesta una pregunta más.",
+      "en": "The newsstand seller saw them but is wary. Talk to her the right way and she answers one more question."
+    },
+    "desc_cctv_avenue": {
+      "es": "Una cámara de seguridad del próximo destino. Mirá carteles, patentes y de qué lado manejan.",
+      "en": "A security camera in the next destination. Look at signs, plates and which side they drive on."
+    },
+    "desc_cctv_subway": {
+      "es": "La cámara del subte grabó la imagen del próximo destino, pero llegó rota en pedazos: armala.",
+      "en": "The metro camera caught the next destination, but the footage arrived scrambled: put it back together."
+    },
+    "desc_cctv_post": {
+      "es": "Mandó una postal del próximo destino. Está mezclada con otras: encontrá la que tiene la estampilla de este país.",
+      "en": "They mailed a postcard of the next destination. It's mixed with others: find the one with this country's stamp."
+    },
+    "desc_money_exchange": {
+      "es": "Pagos y recibos del ladrón. Dicen QUIÉN es (pelo, vehículo, pasatiempo…), no a dónde fue.",
+      "en": "The thief's payments and receipts. They tell WHO it is (hair, vehicle, hobby…), not where they went."
+    },
+    "desc_money_pawn": {
+      "es": "Empeñó algo para conseguir plata. Buscá en el estante el objeto con el número de su boleta: dice QUIÉN es.",
+      "en": "They pawned something for cash. Find the item with their ticket number on the shelf: it tells WHO it is."
+    },
+    "desc_money_courier": {
+      "es": "Despachó un paquete y lo reenvió varias veces. Despegá las etiquetas hasta la original: dice QUIÉN es.",
+      "en": "They shipped a parcel and forwarded it several times. Peel the labels down to the original: it tells WHO it is."
+    },
+    "witness_role_taxi": {
+      "es": "Taxista",
+      "en": "Taxi driver"
+    },
+    "witness_role_kiosk": {
+      "es": "Vendedora de diarios",
+      "en": "Newsstand seller"
+    },
+    "witness_chat_online": {
+      "es": "en línea · manejando",
+      "en": "online · driving"
+    },
+    "witness_hello_taxi": {
+      "es": "Sí, lo llevé al aeropuerto. Estoy manejando, escribime corto. ¿Qué querés saber?",
+      "en": "Yes, I drove them to the airport. I'm driving, keep it short. What do you want to know?"
+    },
+    "witness_hello_kiosk": {
+      "es": "—Mmm. ¿Y vos quién sos? Yo no hablo con cualquiera.",
+      "en": "—Hmm. And who are you? I don't talk to just anyone."
+    },
+    "witness_approach": {
+      "es": "¿Cómo le hablás? Mirala bien:",
+      "en": "How do you talk to her? Look at her:"
+    },
+    "witness_approach_ok": {
+      "es": "—Bueno, me caíste bien. Te cuento lo que quieras: te contesto una pregunta más.",
+      "en": "—Alright, I like you. Ask away: I'll answer one more question."
+    },
+    "witness_approach_bad": {
+      "es": "—Mirá, no me gusta cómo me hablás. Dos preguntas y te vas.",
+      "en": "—Look, I don't like your tone. Two questions and you're out."
+    },
+    "witness_a_pay_taxi": {
+      "es": "Pagó en efectivo. Se olvidó esto en el asiento, te mando la foto:",
+      "en": "Paid cash. Left this on the seat, here's a photo:"
+    },
+    "tiles_hint": {
+      "es": "La imagen llegó mezclada. Tocá dos pedazos para cambiarlos de lugar hasta armarla.",
+      "en": "The footage arrived scrambled. Tap two pieces to swap them until the picture is whole."
+    },
+    "tiles_status": {
+      "es": "Cambios: {n} · para ganar 1 h: {best} o menos",
+      "en": "Swaps: {n} · to save 1 h: {best} or fewer"
+    },
+    "post_hint": {
+      "es": "Hay seis postales en el mostrador. El sospechoso mandó la suya desde acá, {country}: buscá la estampilla con esa bandera y dala vuelta.",
+      "en": "Six postcards on the counter. The suspect mailed theirs from here, {country}: find the stamp with that flag and turn it over."
+    },
+    "post_wrong": {
+      "es": "Esa estampilla es de {country}. No es la del sospechoso.",
+      "en": "That stamp is from {country}. Not the suspect's."
+    },
+    "post_status": {
+      "es": "Si acertás a la primera, ahorrás 1 h.",
+      "en": "Get it right first time to save 1 h."
+    },
+    "pawn_hint": {
+      "es": "La boleta del sospechoso dice N° {n}. Buscá en el estante el objeto con esa etiqueta.",
+      "en": "The suspect's ticket says No. {n}. Find the item with that tag on the shelf."
+    },
+    "pawn_wrong": {
+      "es": "Esa etiqueta dice N° {n}.",
+      "en": "That tag says No. {n}."
+    },
+    "pawn_status": {
+      "es": "Si acertás a la primera, ahorrás 1 h.",
+      "en": "Get it right first time to save 1 h."
+    },
+    "pawn_ticket": {
+      "es": "BOLETA DE EMPEÑO",
+      "en": "PAWN TICKET"
+    },
+    "courier_hint": {
+      "es": "Arrastrá cada etiqueta para despegarla. La de abajo de todo es la original.",
+      "en": "Drag each label to peel it off. The one at the very bottom is the original."
+    },
+    "courier_status": {
+      "es": "Etiquetas despegadas: {n} de {t}",
+      "en": "Labels peeled: {n} of {t}"
+    },
+    "courier_from": {
+      "es": "REMITENTE",
+      "en": "SENDER"
+    },
+    "courier_to": {
+      "es": "DESTINO",
+      "en": "TO"
+    },
+    "courier_original": {
+      "es": "ETIQUETA ORIGINAL · CONTENIDO",
+      "en": "ORIGINAL LABEL · CONTENTS"
+    },
+    "order_status": {
+      "es": "Ordená sin errores y ahorrás 1 h.",
+      "en": "Sort them without mistakes to save 1 h."
+    },
+    "courier_box": {
+      "es": "Casilla de correo {n}",
+      "en": "P.O. Box {n}"
+    },
+    "courier_depot": {
+      "es": "Depósito {n}",
+      "en": "Depot {n}"
     }
   }
 }

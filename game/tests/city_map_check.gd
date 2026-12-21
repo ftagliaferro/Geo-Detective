@@ -38,9 +38,14 @@ func _initialize() -> void:
 			var water := str(c.get("water", "none"))
 			var lm := str(c.get("landmark", {}).get(lang, ""))
 			# Trail city: four sources + airport.
+			# Each place's name changes from city to city (ADR-0021/0022): check the longest.
 			var places: Array = []
 			for spot in ["wiretap", "cctv", "contact", "money"]:
-				places.append({"id": spot, "icon": spot, "label": str(strings["place_" + spot][lang])})
+				var label := ""
+				for key in strings:
+					if str(key).begins_with("place_" + spot + "_") and str(strings[key][lang]).length() > label.length():
+						label = str(strings[key][lang])
+				places.append({"id": spot, "icon": spot, "label": label})
 			for sz in source_sizes:
 				var m := CityMap.new()
 				root.add_child(m)
