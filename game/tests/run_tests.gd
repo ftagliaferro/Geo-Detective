@@ -811,7 +811,8 @@ func test_voice_and_focus_variants_build() -> void:
 func test_lens_variant() -> void:
 	var rv = _reveal("cctv", "lens")
 	check(rv.variant == "lens" and not rv._game_over and rv._timer_bar == null, "lens variant starts, with no clock")
-	rv.lens_at(Vector2(0.1, 0.5))
+	# A first look far from the hidden detail (it is placed at random).
+	rv.lens_at(Vector2(0.05, 0.05) if rv._lens_detail.distance_to(Vector2(0.05, 0.05)) > 0.2 else Vector2(0.95, 0.95))
 	check(not rv._game_over and not rv._body.visible, "one look is not enough to read the report")
 	rv._elapsed = 999.0
 	rv.debug_sweep(false)

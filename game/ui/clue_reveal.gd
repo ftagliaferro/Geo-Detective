@@ -683,7 +683,9 @@ func debug_sweep(find_detail := true) -> void:
 		lens_at(_lens_detail)
 	for gx in range(0, 12, 2):
 		for gy in range(0, 7, 2):
-			lens_at(Vector2((gx + 0.5) / 12.0, (gy + 0.5) / 7.0))
+			var p := Vector2((gx + 0.5) / 12.0, (gy + 0.5) / 7.0)
+			if find_detail or p.distance_to(_lens_detail) > 0.12:
+				lens_at(p)
 
 
 # ----------------------------------------------------------- contact: interrogation
